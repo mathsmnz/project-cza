@@ -1,3 +1,4 @@
+import { coordinatedRefresh } from '@/util/refreshCoordinator'
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { defineStore } from 'pinia'
@@ -39,7 +40,7 @@ export const useAuthStore = defineStore('auth', {
         this.setUser(responseData.user)
         return responseData
       } catch (error: any) {
-        console.error('Login failed:', error)
+        console.error('Login failed')
         throw new Error(error.response?.data?.message || 'Login failed')
       }
     },
@@ -52,7 +53,7 @@ export const useAuthStore = defineStore('auth', {
       try {
         await apiLogout()
       } catch (error) {
-        console.error('Logout failed', error)
+        console.error('Logout failed')
       } finally {
         this.setAccessToken(null)
         this.setUser(null)
@@ -64,7 +65,7 @@ export const useAuthStore = defineStore('auth', {
      */
     async refresh(): Promise<string> {
       try {
-        const responseData = await apiRefresh()
+        const responseData = await coordinatedRefresh(() => apiRefresh())
 
         this.setAccessToken(responseData.accessToken)
 
@@ -91,7 +92,7 @@ export const useAuthStore = defineStore('auth', {
       } catch (error) {
         this.setAccessToken(null)
         this.setUser(null)
-        console.error(error)
+        console.error('Silent authentication failed')
         return false
       }
     },

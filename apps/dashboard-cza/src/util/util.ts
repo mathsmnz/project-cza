@@ -63,15 +63,12 @@ export const retrieveToken = (url: string): string => {
     const token = parsedUrl.searchParams.get('token')
 
     if (!token) {
-      console.log('No token found')
       return ''
     }
 
-    console.log(token)
     return token
     // emit('refresh', invite.email)
   } catch {
-    console.log('Invalid URL')
     return ''
   }
 }

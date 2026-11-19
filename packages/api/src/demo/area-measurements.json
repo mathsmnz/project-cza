@@ -1,0 +1,126 @@
+{
+  "definition": "Sum of horizontal upward faces of IFCSLAB typed FLOOR at the lowest floor level, with 0.001 m tolerance. Modelled slab area; not net usable area or a polygon union.",
+  "unit": "m2",
+  "measuredOn": "2026-11-19",
+  "models": [
+    {
+      "code": "BASE",
+      "sha256": "0bf1c8da9baed2d58b55d042da9a40ca0e4c086262870c502434912179335a82",
+      "storedArea": 58.44,
+      "groundSlabArea": 58.44,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "ALC01",
+      "sha256": "fdd72af1927fb96866ecf117bfa58fabf0475a4946a61cbed0d9d4047c0d0b82",
+      "storedArea": 72.11,
+      "groundSlabArea": 69.57,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "AFIC01",
+      "sha256": "30e8146e654627b22734757a36e1da02004ae431c240cd8b485b3adbed8e1a10",
+      "storedArea": 75.51,
+      "groundSlabArea": 88.27,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "ALI02",
+      "sha256": "213dad9c7eca3369c5cd65b9e4f7e5a633e4e57ba3ff326d917cd00218cfcc65",
+      "storedArea": 68.48,
+      "groundSlabArea": 80.98,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "AP",
+      "sha256": "11e872deaaa1fb9f91b744c37a5c85100ec648d1fc4294d50c49790168e1fd00",
+      "storedArea": 69.99,
+      "groundSlabArea": 84.64,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "AFG",
+      "sha256": "e03ac77265cf3ee5bda8644be3a62019df1b5af9c5d1f6f51589214a8f8c65c2",
+      "storedArea": 64.46,
+      "groundSlabArea": 79.58,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "ALP02",
+      "sha256": "056d46e0f318e98ea1f4131e7781c6b254c8bc28988fc0e300147104768bb93a",
+      "storedArea": 57.16,
+      "groundSlabArea": 72.76,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "ALR01",
+      "sha256": "3f051b080b5d956005a28b938d964ec9c24392b9afe5672545abf77397d65d31",
+      "storedArea": 58.19,
+      "groundSlabArea": 75.45,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "ALR02",
+      "sha256": "731ffc2f43f9521da997dd0e93918a388b9e7ed38f0ca00538e2b03c7db7714e",
+      "storedArea": 53.91,
+      "groundSlabArea": 71.14,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "AFCC01",
+      "sha256": "00fe133e06bf2ed499e4e712a931e3b1c2a8f5195a06a556d1d8184d23a2c24c",
+      "storedArea": 88.44,
+      "groundSlabArea": 99.68,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "AFCC02",
+      "sha256": "5f66c22b09b9e91dbc1529612720b6e195e8c33e6f2ca53dab1db64b0314b0b6",
+      "storedArea": 88.44,
+      "groundSlabArea": 99.68,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "AFPI",
+      "sha256": "1fb1ab7def9f26399e7c4c09e3e55871d8382d65e45cf376a7e628e2ef0f674e",
+      "storedArea": 101.45,
+      "groundSlabArea": 111.76,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "ALP01",
+      "sha256": "a9c898bcaf57b24a668dab4b5944db6354ab372333dfe96cf777a12897dda910",
+      "storedArea": 57.16,
+      "groundSlabArea": 72.76,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "ALI01",
+      "sha256": "7108b1e3536b55c32618ff09ea87a4871650667505a9954032949bed457f6f12",
+      "storedArea": 68.48,
+      "groundSlabArea": 80.98,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "AFIC02",
+      "sha256": "247ff9032a564d5153399dee4eb027ab344845a99b80512ebce0e9fdea3df565",
+      "storedArea": 77.34,
+      "groundSlabArea": 90.52,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "AFI01",
+      "sha256": "a8823666e5959dc1318820b346cb3c761270734b2c863fe05e0ca5b38e032dd7",
+      "storedArea": 66.6,
+      "groundSlabArea": 83.77,
+      "groundHeight": 0.10000000149011612
+    },
+    {
+      "code": "AF",
+      "sha256": "ebe3b6400484079dfb2bae4a9ad7f48b12df2c0847edd282fefef054a8f20a68",
+      "storedArea": 72.11,
+      "groundSlabArea": 72.11,
+      "groundHeight": 0.10000000149011612
+    }
+  ]
+}

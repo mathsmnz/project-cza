@@ -8,13 +8,14 @@ export const authManager = {
    * redirects to log in if it fails.
    */
   attemptAuth() {
-    console.log('authManager.attemptAuth()')
-
-    return async (to: RouteLocationNormalized, from: RouteLocationNormalized, next: NavigationGuardNext) => {
+    return async (
+      to: RouteLocationNormalized,
+      from: RouteLocationNormalized,
+      next: NavigationGuardNext,
+    ) => {
       const auth = useAuthStore()
 
       if (auth.isAuthenticated) {
-        console.log("You are logged in")
         return next()
       }
 
@@ -27,7 +28,5 @@ export const authManager = {
       next({ name: 'login', query: { redirect: to.fullPath } })
     }
   },
-  sayAuth(){
-    console.log("You are logged not")
-  }
+  sayAuth() {},
 }

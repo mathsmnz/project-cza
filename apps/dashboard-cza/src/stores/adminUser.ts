@@ -8,7 +8,10 @@ import {
   deleteUser,
   revokeInvitation,
   refreshInvitation,
-  deleteInvitation, refreshRecoveryToken, revokeRecoveryRequest, deleteRecoveryRequest,
+  deleteInvitation,
+  refreshRecoveryToken,
+  revokeRecoveryRequest,
+  deleteRecoveryRequest,
 } from '@/api/axios.ts'
 
 import type {
@@ -167,7 +170,7 @@ export const useAdminUserStore = defineStore('adminUser', {
         await revokeInvitation(token)
         await this.loadInvites(currentPage, currentSize, currentSort)
       } catch (error) {
-        console.error(`Failed to revoke invitation ${token}:`, error)
+        console.error('Failed to revoke invitation')
         throw error
       }
     },
@@ -185,7 +188,7 @@ export const useAdminUserStore = defineStore('adminUser', {
         await refreshInvitation(token)
         await this.loadInvites(currentPage, currentSize, currentSort)
       } catch (error) {
-        console.error(`Failed to refresh invitation ${token}:`, error)
+        console.error('Failed to refresh invitation')
         throw error
       }
     },
@@ -203,7 +206,7 @@ export const useAdminUserStore = defineStore('adminUser', {
         await deleteInvitation(token)
         await this.loadInvites(currentPage, currentSize, currentSort)
       } catch (error) {
-        console.error(`Failed to delete invitation ${token}:`, error)
+        console.error('Failed to delete invitation')
         throw error
       }
     },
@@ -286,7 +289,7 @@ export const useAdminUserStore = defineStore('adminUser', {
       try {
         await deleteRecoveryRequest(token)
         await this.loadRecoveries(currentPage, currentSize, currentSort)
-      }catch (error) {
+      } catch (error) {
         console.error(`Failed to delete recovery:`, error)
       }
     },

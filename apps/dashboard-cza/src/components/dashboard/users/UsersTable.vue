@@ -1,4 +1,5 @@
-<script lang="ts" setup>
+<script setup lang="ts">
+import { UiButton } from '@cza/ui'
 import type { UserResponse } from '@/types/types.ts'
 import { computed, ref } from 'vue'
 
@@ -44,36 +45,36 @@ const toggleAll = () => {
 const roleClass = (role: string) => {
   switch (role.toLowerCase()) {
     case 'admin':
-      return 'bg-red-100 text-red-700 border border-red-300'
+      return 'bg-gray-900 text-white border border-gray-900'
     case 'editor':
-      return 'bg-blue-100 text-blue-700 border border-blue-300'
+      return 'bg-white text-gray-900 border border-gray-400'
     default: // 'user'
-      return 'bg-green-100 text-green-700 border border-green-300'
+      return 'bg-gray-100 text-gray-600 border border-gray-200'
   }
 }
 </script>
 
 <template>
-  <div class="overflow-x-auto border border-gray-300">
-    <table class="w-full text-sm text-left text-gray-600">
+  <div class="cza-table-scroll" tabindex="0" role="region" aria-label="Registros de usuários">
+    <table class="cza-table">
       <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-300">
         <tr>
-          <th class="p-4 w-12 whitespace-nowrap">
+          <th scope="col" class="p-4 w-12 whitespace-nowrap">
             <input
               :checked="isAllSelected"
               :indeterminate="isSomeSelected"
               aria-label="Select all users"
-              class="w-4 h-4 text-blue-600 bg-gray-200 border-gray-400 focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              class="w-4 h-4 text-black bg-gray-200 border-gray-400 focus:ring-2 focus:ring-black cursor-pointer"
               type="checkbox"
               @change="toggleAll"
             />
           </th>
-          <th class="py-3 px-6 font-semibold whitespace-nowrap">ID</th>
-          <th class="py-3 px-6 font-semibold whitespace-nowrap">Username</th>
-          <th class="py-3 px-6 font-semibold whitespace-nowrap">Name</th>
-          <th class="py-3 px-6 font-semibold whitespace-nowrap">Email</th>
-          <th class="py-3 px-6 font-semibold whitespace-nowrap">Role</th>
-          <th class="py-3 px-6 text-right font-semibold whitespace-nowrap">Actions</th>
+          <th scope="col" class="py-3 px-6 font-semibold whitespace-nowrap">ID</th>
+          <th scope="col" class="py-3 px-6 font-semibold whitespace-nowrap">Username</th>
+          <th scope="col" class="py-3 px-6 font-semibold whitespace-nowrap">Name</th>
+          <th scope="col" class="py-3 px-6 font-semibold whitespace-nowrap">Email</th>
+          <th scope="col" class="py-3 px-6 font-semibold whitespace-nowrap">Role</th>
+          <th scope="col" class="py-3 px-6 text-right font-semibold whitespace-nowrap">Actions</th>
         </tr>
       </thead>
       <tbody v-if="users.length">
@@ -81,13 +82,13 @@ const roleClass = (role: string) => {
           v-for="user in users"
           :key="user.id"
           :class="{ 'bg-blue-50': selectedUsers.has(user.id) }"
-          class="bg-gray-100 border-b border-gray-300 hover:bg-gray-100 transition-colors"
+          class="bg-white border-b border-gray-300 hover:bg-gray-100 transition-colors"
         >
           <td class="p-4 whitespace-nowrap">
             <input
               :aria-label="`Select ${user.username}`"
               :checked="selectedUsers.has(user.id)"
-              class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              class="w-4 h-4 text-black bg-gray-100 border-gray-300 focus:ring-2 focus:ring-black cursor-pointer"
               type="checkbox"
               @change="toggleUser(user.id)"
             />
@@ -107,9 +108,9 @@ const roleClass = (role: string) => {
           <td class="py-4 px-6 whitespace-nowrap">
             <div class="flex justify-end items-center gap-1">
               <!-- Edit User -->
-              <button
+              <UiButton
+                variant="quiet"
                 aria-label="Edit user"
-                class="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
                 title="Edit user"
                 @click="emit('edit', user)"
               >
@@ -128,12 +129,12 @@ const roleClass = (role: string) => {
                     fill-rule="evenodd"
                   />
                 </svg>
-              </button>
+              </UiButton>
 
               <!-- Delete User -->
-              <button
+              <UiButton
+                variant="quiet"
                 aria-label="Delete user"
-                class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
                 title="Delete user"
                 @click="emit('delete', user)"
               >
@@ -149,7 +150,7 @@ const roleClass = (role: string) => {
                     fill-rule="evenodd"
                   />
                 </svg>
-              </button>
+              </UiButton>
             </div>
           </td>
         </tr>

@@ -3,7 +3,7 @@ import LoginCard from '@/components/LoginCard.vue'
 </script>
 
 <template>
-  <login-card />
+  <LoginCard />
 </template>
 
 <style scoped></style>

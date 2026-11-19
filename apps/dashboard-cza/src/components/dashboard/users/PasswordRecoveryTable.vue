@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { UiButton } from '@cza/ui'
+
 import type { PasswordRecoveryResponse } from '@/types/types.ts'
 import { ref, computed } from 'vue'
 import { retrieveToken } from '@/util/util.ts'
@@ -106,31 +108,31 @@ const copyLink = async (link: string) => {
 </script>
 
 <template>
-  <div class="overflow-x-auto border border-gray-300">
-    <table class="w-full text-sm text-left text-gray-600">
+  <div class="cza-table-scroll" tabindex="0" role="region" aria-label="Registros de usuários">
+    <table class="cza-table">
       <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-300">
         <tr>
-          <th class="p-4 w-12 whitespace-nowrap">
+          <th scope="col" class="p-4 w-12 whitespace-nowrap">
             <input
               type="checkbox"
               :checked="isAllSelected"
               :indeterminate="isSomeSelected"
               @change="toggleAll"
-              class="w-4 h-4 text-blue-600 bg-gray-200 border-gray-400 rounded focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              class="w-4 h-4 text-black bg-gray-200 border-gray-400 rounded focus:ring-2 focus:ring-black cursor-pointer"
               aria-label="Select all recovery requests"
             />
           </th>
-          <th class="py-3 px-6 font-semibold whitespace-nowrap">Email</th>
-          <th class="py-3 px-6 font-semibold whitespace-nowrap">Status</th>
-          <th class="py-3 px-6 font-semibold whitespace-nowrap">Recovery Link</th>
-          <th class="py-3 px-6 text-right font-semibold whitespace-nowrap">Actions</th>
+          <th scope="col" class="py-3 px-6 font-semibold whitespace-nowrap">Email</th>
+          <th scope="col" class="py-3 px-6 font-semibold whitespace-nowrap">Status</th>
+          <th scope="col" class="py-3 px-6 font-semibold whitespace-nowrap">Recovery Link</th>
+          <th scope="col" class="py-3 px-6 text-right font-semibold whitespace-nowrap">Actions</th>
         </tr>
       </thead>
       <tbody v-if="requests.length">
         <tr
           v-for="request in requests"
           :key="request.email"
-          class="bg-gray-100 border-b border-gray-200 hover:bg-gray-50 transition-colors"
+          class="bg-white border-b border-gray-200 hover:bg-gray-50 transition-colors"
           :class="{ 'bg-blue-50': selectedRequests.has(request.email) }"
         >
           <td class="p-4 whitespace-nowrap">
@@ -138,7 +140,7 @@ const copyLink = async (link: string) => {
               type="checkbox"
               :checked="selectedRequests.has(request.email)"
               @change="toggleRequest(request.email)"
-              class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              class="w-4 h-4 text-black bg-gray-100 border-gray-300 rounded focus:ring-2 focus:ring-black cursor-pointer"
               :aria-label="`Select request for ${request.email}`"
             />
           </td>
@@ -156,9 +158,10 @@ const copyLink = async (link: string) => {
               <span class="truncate text-gray-600 text-xs font-mono">
                 {{ request.token }}
               </span>
-              <button
+              <UiButton
+                variant="quiet"
                 @click="copyLink(request.token)"
-                class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors flex-shrink-0"
+                class="flex-shrink-0"
                 title="Copy link"
                 aria-label="Copy recovery link"
               >
@@ -173,14 +176,14 @@ const copyLink = async (link: string) => {
                     d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z"
                   />
                 </svg>
-              </button>
+              </UiButton>
             </div>
           </td>
           <td class="py-4 px-6 whitespace-nowrap">
             <div class="flex justify-end items-center gap-1">
               <!-- Resend Recovery Link -->
-              <button
-                class="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+              <UiButton
+                variant="quiet"
                 @click="refreshRecovery(request.token)"
                 aria-label="Resend recovery link"
                 title="Resend recovery link"
@@ -198,10 +201,10 @@ const copyLink = async (link: string) => {
                     clip-rule="evenodd"
                   />
                 </svg>
-              </button>
+              </UiButton>
               <!-- Revoke Invite -->
-              <button
-                class="p-2 text-gray-400 hover:text-orange-600 hover:bg-orange-50 transition-colors"
+              <UiButton
+                variant="quiet"
                 @click="revokeRecovery(request.token)"
                 aria-label="Revoke invitation"
                 title="Revoke invitation"
@@ -222,10 +225,10 @@ const copyLink = async (link: string) => {
                     clip-rule="evenodd"
                   />
                 </svg>
-              </button>
+              </UiButton>
               <!-- Delete Recovery Request -->
-              <button
-                class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+              <UiButton
+                variant="quiet"
                 @click="deleteRecovery(request.token)"
                 aria-label="Delete recovery request"
                 title="Delete recovery request"
@@ -242,7 +245,7 @@ const copyLink = async (link: string) => {
                     clip-rule="evenodd"
                   />
                 </svg>
-              </button>
+              </UiButton>
             </div>
           </td>
         </tr>

@@ -1,0 +1,1871 @@
+{
+  "users": [
+    {
+      "id": "demo-admin",
+      "username": "demo",
+      "name": "Demo",
+      "lastName": "CZA",
+      "email": "demo@example.com",
+      "role": "ADMIN"
+    },
+    {
+      "id": "demo-customer",
+      "username": "cliente",
+      "name": "Cliente",
+      "lastName": "Demo",
+      "email": "cliente@example.com",
+      "role": "USER"
+    },
+    {
+      "id": "demo-editor",
+      "username": "demo-editor",
+      "name": "Marina",
+      "lastName": "Arquiteta",
+      "email": "demo-editor@example.com",
+      "role": "EDITOR"
+    },
+    {
+      "id": "demo-ana",
+      "username": "demo-ana",
+      "name": "Ana",
+      "lastName": "Demo",
+      "email": "demo-ana@example.com",
+      "role": "USER"
+    },
+    {
+      "id": "demo-bruno",
+      "username": "demo-bruno",
+      "name": "Bruno",
+      "lastName": "Demo",
+      "email": "demo-bruno@example.com",
+      "role": "USER"
+    },
+    {
+      "id": "demo-carla",
+      "username": "demo-carla",
+      "name": "Carla",
+      "lastName": "Demo",
+      "email": "demo-carla@example.com",
+      "role": "USER"
+    }
+  ],
+  "projects": [
+    {
+      "id": "demo-house",
+      "name": "Farroupilha",
+      "description": "Projeto Farroupilha — configurações e plantas fornecidas para demonstração.",
+      "userIds": [
+        "demo-admin",
+        "demo-customer",
+        "demo-editor",
+        "demo-ana",
+        "demo-bruno",
+        "demo-carla"
+      ],
+      "baseCost": 105569.52,
+      "baseValue": 1806.46,
+      "baseArea": 58.44,
+      "baseResidents": 4,
+      "baseIfcFileId": "base.ifc",
+      "createdAt": "2026-01-01T12:00:00Z",
+      "updatedAt": "2026-01-01T12:00:00Z"
+    }
+  ],
+  "schemas": [
+    {
+      "id": "demo-schema",
+      "projectId": "demo-house",
+      "label": "Farroupilha",
+      "groups": [
+        {
+          "id": "A",
+          "label": "Ampliar Sala/Cozinha",
+          "combos": [
+            {
+              "id": "x3tb0t4j6",
+              "label": "Para a Frente",
+              "associated": "AF",
+              "compat": [
+                "AFI01"
+              ]
+            },
+            {
+              "id": "s1h20elof",
+              "label": "Ampliar sala para frente e cozinha para a lateral.",
+              "associated": "AFI01",
+              "compat": [
+                "AF"
+              ]
+            }
+          ],
+          "tags": [
+            "farroupilha-sala"
+          ]
+        },
+        {
+          "id": "B",
+          "label": "Adicionar Cômodo",
+          "combos": [
+            {
+              "id": "bvh5d1s4t",
+              "label": "Para o Fundo",
+              "associated": "AP",
+              "compat": [
+                "AFI01",
+                "AF",
+                "AFG"
+              ]
+            },
+            {
+              "id": "a4vja2s2t",
+              "label": "Para a Lateral (sem modificação na casa existente)",
+              "associated": "ALP02",
+              "compat": [
+                "ALC01",
+                "AFG",
+                "AF"
+              ]
+            },
+            {
+              "id": "uigayl3cj",
+              "label": "Para a Lateral (com ampliação de um quarto)",
+              "associated": "ALP01",
+              "compat": [
+                "ALC01",
+                "AFG",
+                "AF"
+              ]
+            },
+            {
+              "id": "mqbeut0eu",
+              "label": "Para a Lateral (com ampliação da cozinha e adição de um grande cômodo, com recuo lateral)",
+              "associated": "ALR01",
+              "compat": []
+            },
+            {
+              "id": "0ui2z2j0b",
+              "label": "Para a Lateral (com ampliação da cozinha e adição de um pequeno cômodo, com recuo lateral)",
+              "associated": "ALR02",
+              "compat": []
+            }
+          ],
+          "tags": [
+            "farroupilha-comodo"
+          ]
+        },
+        {
+          "id": "C",
+          "label": "Adicionar Garagem",
+          "combos": [
+            {
+              "id": "e9mdpx5jr",
+              "label": "Para a Lateral",
+              "associated": "ALC01",
+              "compat": [
+                "ALP01",
+                "ALP02",
+                "AF"
+              ]
+            },
+            {
+              "id": "yd0dcbaz4",
+              "label": "Para a Frente e Lado",
+              "associated": "AFG",
+              "compat": [
+                "AF",
+                "AP",
+                "ALP01",
+                "ALP02"
+              ]
+            },
+            {
+              "id": "xdjlalmim",
+              "label": "Para a Lateral (com ampliação de um dormitório e adição de um cômodo nos fundos da garagem)",
+              "associated": "ALI01",
+              "compat": [
+                "AF"
+              ]
+            },
+            {
+              "id": "i4wznd3xc",
+              "label": "Para a Lateral (com adição de um cômodo nos fundos da garagem)",
+              "associated": "ALI02",
+              "compat": [
+                "AF"
+              ]
+            }
+          ],
+          "tags": [
+            "farroupilha-garagem"
+          ]
+        },
+        {
+          "id": "D",
+          "label": "Ampliação Completa",
+          "combos": [
+            {
+              "id": "313wdz4jw",
+              "label": "Para a Frente e Lateral (com adição de uma garagem)",
+              "associated": "AFIC01",
+              "compat": [
+                "AP",
+                "ALP01",
+                "ALP02"
+              ]
+            },
+            {
+              "id": "3m2o8j6zx",
+              "label": "Para a Frente e Lateral (com adição de uma garagem e lavanderia independente nos fundos da garagem)",
+              "associated": "AFIC02",
+              "compat": [
+                "AP"
+              ]
+            },
+            {
+              "id": "h4i9gpkmq",
+              "label": "Para a Frente e Lateral (com ampliação de um dormitório, adição de uma garagem e adição de um cômodo)",
+              "associated": "AFCC01",
+              "compat": []
+            },
+            {
+              "id": "tyhzyz9rh",
+              "label": "Para a Frente e Lateral (com adição de uma garagem e um cômodo)",
+              "associated": "AFCC02",
+              "compat": []
+            },
+            {
+              "id": "nzeonk67w",
+              "label": "Para a Frente, Lateral e Fundo (com adição de uma garagem e um grande cômodo)",
+              "associated": "AFPI",
+              "compat": []
+            }
+          ],
+          "tags": [
+            "farroupilha-combinada"
+          ]
+        }
+      ],
+      "selections": [
+        {
+          "id": "8cbe831d4b3b38b281ed5a57c5e1b3b98dfbcb74f16308a52db47b51f20f9375",
+          "label": "ALC01 - AMPLIAÇÃO LATERAL CENTRAL ",
+          "description": "Ampliação de uma garagem pequena para ao lado, respeitando o alinhamento da casa existente.",
+          "relatedCombos": [
+            "ALC01"
+          ],
+          "relatedGroups": [
+            "C"
+          ],
+          "tags": [
+            "farroupilha-lateral",
+            "farroupilha-garagem",
+            "farroupilha-alinhada"
+          ],
+          "constraints": {
+            "requiresSpaceFront": false,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": true,
+            "minResidentsCount": 4
+          },
+          "cost": 130263.83,
+          "area": 69.57,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "d8c656f11568fff93e4896f3f298bf4baf5eb37ffe3b13da236ebc94d1f84c52",
+          "label": "AFIC01 - AMPLIAÇÃO FRONTAL INTEGRADA COMPLETA 01",
+          "description": "Ampliação da sala para a frente, com adição de uma garagem na lateral da casa.",
+          "relatedCombos": [
+            "AFG",
+            "AF",
+            "AFIC01"
+          ],
+          "relatedGroups": [
+            "C",
+            "A",
+            "D"
+          ],
+          "tags": [
+            "farroupilha-frontal",
+            "farroupilha-lateral",
+            "farroupilha-garagem",
+            "farroupilha-sala",
+            "farroupilha-combinada"
+          ],
+          "constraints": {
+            "requiresSpaceFront": true,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": true,
+            "minResidentsCount": 4
+          },
+          "cost": 136405.79,
+          "area": 88.27,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "b9ba74f3b7d337fb8661b19f0483fc1c20420cc00c3ae29be056ed0fce9416d7",
+          "label": "ALI02 - AMPLIAÇÃO LATERAL INTEGRADA 02",
+          "description": "Construção de uma garagem para o lado, respeitando o alinhamento frontal da casa, e adição de um cômodo no fundo da garagem",
+          "relatedCombos": [
+            "ALP02",
+            "ALI02"
+          ],
+          "relatedGroups": [
+            "C",
+            "B"
+          ],
+          "tags": [
+            "farroupilha-lateral",
+            "farroupilha-garagem",
+            "farroupilha-alinhada",
+            "farroupilha-comodo",
+            "farroupilha-acesso",
+            "farroupilha-combinada"
+          ],
+          "constraints": {
+            "requiresSpaceFront": false,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": true,
+            "minResidentsCount": 4
+          },
+          "cost": 123706.38,
+          "area": 80.98,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "84810bfea2375dab1b1c8417b8eed248488f55b002f091f4d4ef37dffca3b307",
+          "label": "AP - AMPLIAÇÃO POSTERIOR",
+          "description": "Construção de um cômodo no fundo do terreno",
+          "relatedCombos": [
+            "AP"
+          ],
+          "relatedGroups": [
+            "B"
+          ],
+          "tags": [
+            "farroupilha-posterior",
+            "farroupilha-comodo",
+            "farroupilha-acesso"
+          ],
+          "constraints": {
+            "requiresSpaceFront": false,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": true,
+            "requiresVehicle": false,
+            "minResidentsCount": 4
+          },
+          "cost": 126434.14,
+          "area": 84.64,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "886ca71ced9c4e2d234a6c143d60b871e97de0fcdf88801eb247e30f186ef2a1",
+          "label": "AFG - AMPLIAÇÃO FRONTAL GARAGEM",
+          "description": "Ampliação de uma garagem pequena para o lado, transpondo o alinhamento da casa existente.",
+          "relatedCombos": [
+            "AFG"
+          ],
+          "relatedGroups": [
+            "C"
+          ],
+          "tags": [
+            "farroupilha-frontal",
+            "farroupilha-lateral",
+            "farroupilha-garagem",
+            "farroupilha-avancada"
+          ],
+          "constraints": {
+            "requiresSpaceFront": true,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": false,
+            "minResidentsCount": 4
+          },
+          "cost": 116444.41,
+          "area": 79.58,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "74e5c62412041b736e5755514318af5e2d8bdab8f84d38ba86af40b3f7f6c291",
+          "label": "ALP02 - AMPLIAÇÃO LATERAL POSTERIOR 02",
+          "description": "Ampliação de um pequeno cômodo para o lado, sem gerar alteração na casa existente.",
+          "relatedCombos": [
+            "ALP02"
+          ],
+          "relatedGroups": [
+            "B"
+          ],
+          "tags": [
+            "farroupilha-lateral",
+            "farroupilha-posterior",
+            "farroupilha-comodo",
+            "farroupilha-acesso"
+          ],
+          "constraints": {
+            "requiresSpaceFront": false,
+            "requiresSpaceSide": false,
+            "requiresSpaceBack": true,
+            "requiresVehicle": false,
+            "minResidentsCount": 4
+          },
+          "cost": 103257.25,
+          "area": 72.76,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "c89fa76ce653deb45c9f2c1c3ddc9561b50ef2d2426f4fae792c2e0151609029",
+          "label": "ALR01 - AMPLIAÇÃO LATERAL COM RECUO 01",
+          "description": "Ampliação da cozinha para a lateral, respeitando o alinhamento frontal da casa, com adição de um cômodo para os fundos ao lado do dormitório.",
+          "relatedCombos": [
+            "ALR01"
+          ],
+          "relatedGroups": [
+            "B"
+          ],
+          "tags": [
+            "farroupilha-lateral",
+            "farroupilha-cozinha",
+            "farroupilha-integrado",
+            "farroupilha-recuo"
+          ],
+          "constraints": {
+            "requiresSpaceFront": false,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": false,
+            "minResidentsCount": 4
+          },
+          "cost": 105117.91,
+          "area": 75.45,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "e96b4d4bd5f0fc117d4c12daa5b641e16d4d0f4a3a6a829157977f1c8f3e926d",
+          "label": "ALR02 - AMPLIAÇÃO LATERAL COM RECUO 02",
+          "description": "Ampliação da cozinha para a lateral com adição de um pequeno cômodo",
+          "relatedCombos": [
+            "ALR02"
+          ],
+          "relatedGroups": [
+            "B"
+          ],
+          "tags": [
+            "farroupilha-lateral",
+            "farroupilha-cozinha",
+            "farroupilha-refeicoes",
+            "farroupilha-recuo"
+          ],
+          "constraints": {
+            "requiresSpaceFront": false,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": false,
+            "minResidentsCount": 4
+          },
+          "cost": 97386.26,
+          "area": 71.14,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "c1f34c2baec4427f48b756dceed688f38ef7c8fb0d3950e79bb88ff96ce9b306",
+          "label": "AFCC01 - AMPLIAÇÃO FRONTAL/CENTRAL COMPLETA 01",
+          "description": "Ampliação da casa para a frente, com ampliação de um dormitório, adição de uma gagagem na lateral, e adição de um cômodo nos fundos da garagem",
+          "relatedCombos": [
+            "AF",
+            "ALP01",
+            "ALC01",
+            "AFCC01"
+          ],
+          "relatedGroups": [
+            "A",
+            "C",
+            "B",
+            "D"
+          ],
+          "tags": [
+            "farroupilha-frontal",
+            "farroupilha-lateral",
+            "farroupilha-garagem",
+            "farroupilha-sala",
+            "farroupilha-dormitorio",
+            "farroupilha-comodo",
+            "farroupilha-acesso",
+            "farroupilha-combinada"
+          ],
+          "constraints": {
+            "requiresSpaceFront": true,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": true,
+            "minResidentsCount": 4
+          },
+          "cost": 159763.32,
+          "area": 99.68,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "2150c0ccde3cc445ba742a365fe0f5b71c8d1e245a73d26285e9366da8e2db18",
+          "label": "AFCC02 - AMPLIAÇÃO FRONTAL/CENTRAL COMPLETA 02",
+          "description": "Ampliação frontal da casa, com adição de uma garagem na lateral e um cômodo nos fundos da garagem",
+          "relatedCombos": [
+            "AF",
+            "AFG",
+            "ALP02",
+            "AFCC02"
+          ],
+          "relatedGroups": [
+            "A",
+            "C",
+            "B",
+            "D"
+          ],
+          "tags": [
+            "farroupilha-frontal",
+            "farroupilha-lateral",
+            "farroupilha-garagem",
+            "farroupilha-sala",
+            "farroupilha-comodo",
+            "farroupilha-acesso",
+            "farroupilha-combinada"
+          ],
+          "constraints": {
+            "requiresSpaceFront": true,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": true,
+            "minResidentsCount": 4
+          },
+          "cost": 159763.32,
+          "area": 99.68,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "7d0e869a646a7d6d83b8fc390ef62c394ebe01763e84982740b7f095bebd57c8",
+          "label": "AFPI - AMPLIAÇÃO FRONTAL/POSTERIOR INTEGRADA",
+          "description": "Ampliação frontal da casa, com adição de uma garagem na lateral e um grande cômodo nos fundos da garagem que se extende até o limite traseiro do terreno",
+          "relatedCombos": [
+            "AF",
+            "AP",
+            "AFG",
+            "AFPI"
+          ],
+          "relatedGroups": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "tags": [
+            "farroupilha-frontal",
+            "farroupilha-lateral",
+            "farroupilha-posterior",
+            "farroupilha-garagem",
+            "farroupilha-sala",
+            "farroupilha-comodo",
+            "farroupilha-acesso",
+            "farroupilha-combinada"
+          ],
+          "constraints": {
+            "requiresSpaceFront": true,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": true,
+            "requiresVehicle": true,
+            "minResidentsCount": 4
+          },
+          "cost": 183265.37,
+          "area": 111.76,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "b8529442b5034e7a611886d188cae632e4da3fc3b00976129f564ffa5240d2d6",
+          "label": "ALP01 - AMPLIAÇÃO LATERAL POSTERIOR 01",
+          "description": "Ampliação de um pequeno cômodo para o lado, com alteração na casa existente ao ampliar um dos quartos.",
+          "relatedCombos": [
+            "ALP01"
+          ],
+          "relatedGroups": [
+            "B"
+          ],
+          "tags": [
+            "farroupilha-lateral",
+            "farroupilha-posterior",
+            "farroupilha-dormitorio",
+            "farroupilha-comodo",
+            "farroupilha-acesso"
+          ],
+          "constraints": {
+            "requiresSpaceFront": false,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": false,
+            "minResidentsCount": 4
+          },
+          "cost": 103257.25,
+          "area": 72.76,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "3fb6c15ebfcf82ce7338750549845f8f7267c81c051287f7d7927e64026fb563",
+          "label": "ALI01 - AMPLIAÇÃO LATERAL INTEGRADA 01",
+          "description": "Ampliação de um pequeno cômodo e garagem para o lado, com alteração na casa existente ao ampliar um dos quartos.",
+          "relatedCombos": [
+            "ALP01",
+            "ALI01"
+          ],
+          "relatedGroups": [
+            "C",
+            "B"
+          ],
+          "tags": [
+            "farroupilha-lateral",
+            "farroupilha-garagem",
+            "farroupilha-alinhada",
+            "farroupilha-dormitorio",
+            "farroupilha-comodo",
+            "farroupilha-acesso",
+            "farroupilha-combinada"
+          ],
+          "constraints": {
+            "requiresSpaceFront": false,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": false,
+            "minResidentsCount": 4
+          },
+          "cost": 123706.38,
+          "area": 80.98,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "645d58f6953ae0f45c431f97cb68a5ad9253ab114f345e6e4cdabf76c4b5901d",
+          "label": "AFIC02 - AMPLIAÇÃO FRONTAL INTEGRADA COMPLETA 02",
+          "description": "",
+          "relatedCombos": [
+            "AF",
+            "ALC01",
+            "AFIC02"
+          ],
+          "relatedGroups": [
+            "A",
+            "C",
+            "D"
+          ],
+          "tags": [
+            "farroupilha-frontal",
+            "farroupilha-lateral",
+            "farroupilha-garagem",
+            "farroupilha-sala",
+            "farroupilha-servico",
+            "farroupilha-combinada"
+          ],
+          "constraints": {
+            "requiresSpaceFront": true,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": false,
+            "minResidentsCount": 4
+          },
+          "cost": 139711.62,
+          "area": 90.52,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "7be969fb4361662f00205d5b45211ad348b6684f18468cdc3d3ee0e90a4886a1",
+          "label": "AFI01 - AMPLIAÇÃO FRONTAL INTEGRADA 01",
+          "description": "Ampliação de cozinha e sala para a frente, juntamente com um cômodo para a lateral. ",
+          "relatedCombos": [
+            "AFI01"
+          ],
+          "relatedGroups": [
+            "A"
+          ],
+          "tags": [
+            "farroupilha-frontal",
+            "farroupilha-lateral",
+            "farroupilha-sala",
+            "farroupilha-cozinha",
+            "farroupilha-integrado",
+            "farroupilha-combinada"
+          ],
+          "constraints": {
+            "requiresSpaceFront": true,
+            "requiresSpaceSide": true,
+            "requiresSpaceBack": false,
+            "requiresVehicle": false,
+            "minResidentsCount": 4
+          },
+          "cost": 120310.24,
+          "area": 83.77,
+          "hasImage": true,
+          "hasIfc": true
+        },
+        {
+          "id": "9b31d4edf386cb24248c71da624c02f71e3565d3a3c4e565f921fb851d5b58bc",
+          "label": "AF - AMPLIAÇÃO FRONTAL",
+          "description": "Ampliar sala e cozinha para a frente.",
+          "relatedCombos": [
+            "AF"
+          ],
+          "relatedGroups": [
+            "A"
+          ],
+          "tags": [
+            "farroupilha-frontal",
+            "farroupilha-sala"
+          ],
+          "constraints": {
+            "requiresSpaceFront": true,
+            "requiresSpaceSide": false,
+            "requiresSpaceBack": false,
+            "requiresVehicle": false,
+            "minResidentsCount": 4
+          },
+          "cost": 130263.83,
+          "area": 72.11,
+          "hasImage": true,
+          "hasIfc": true
+        }
+      ]
+    }
+  ],
+  "tags": [
+    {
+      "id": "farroupilha-frontal",
+      "name": "Ampliação frontal",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-lateral",
+      "name": "Ampliação lateral",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-posterior",
+      "name": "Ampliação posterior",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-garagem",
+      "name": "Garagem",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-alinhada",
+      "name": "Garagem alinhada à casa",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-avancada",
+      "name": "Garagem avançada à frente",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-sala",
+      "name": "Sala ampliada",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-cozinha",
+      "name": "Cozinha ampliada",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-dormitorio",
+      "name": "Dormitório ampliado",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-comodo",
+      "name": "Cômodo adicional",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-acesso",
+      "name": "Acesso externo ao cômodo",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-integrado",
+      "name": "Espaço integrado à cozinha",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-refeicoes",
+      "name": "Espaço para refeições",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-servico",
+      "name": "Área de serviço separada",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-recuo",
+      "name": "Recuo lateral preservado",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    },
+    {
+      "id": "farroupilha-combinada",
+      "name": "Ampliação combinada",
+      "category": "FUNCTIONAL",
+      "scope": "PROJECT_SPECIFIC",
+      "projectId": "demo-house"
+    }
+  ],
+  "invitations": [
+    {
+      "token": "demo-invite-1",
+      "email": "convidado1@example.com",
+      "role": "EDITOR",
+      "projectIds": [
+        "demo-house"
+      ],
+      "status": "PENDING",
+      "registrationLink": "/activate?token=demo-invite-1"
+    },
+    {
+      "token": "demo-invite-2",
+      "email": "convidado2@example.com",
+      "role": "USER",
+      "projectIds": [
+        "demo-house"
+      ],
+      "status": "PENDING",
+      "registrationLink": "/activate?token=demo-invite-2"
+    },
+    {
+      "token": "demo-invite-3",
+      "email": "convidado3@example.com",
+      "role": "USER",
+      "projectIds": [
+        "demo-house"
+      ],
+      "status": "ACCEPTED",
+      "registrationLink": "/activate?token=demo-invite-3"
+    },
+    {
+      "token": "demo-invite-4",
+      "email": "convidado4@example.com",
+      "role": "USER",
+      "projectIds": [
+        "demo-house"
+      ],
+      "status": "EXPIRED",
+      "registrationLink": "/activate?token=demo-invite-4"
+    },
+    {
+      "token": "demo-invite-5",
+      "email": "convidado5@example.com",
+      "role": "USER",
+      "projectIds": [
+        "demo-house"
+      ],
+      "status": "REVOKED",
+      "registrationLink": "/activate?token=demo-invite-5"
+    }
+  ],
+  "recoveries": [
+    {
+      "email": "cliente@example.com",
+      "token": "demo-recovery-1",
+      "resetLink": "/password?token=demo-recovery-1",
+      "expiryDate": "2026-11-20T12:00:00Z",
+      "status": "PENDING"
+    },
+    {
+      "email": "demo-editor@example.com",
+      "token": "demo-recovery-2",
+      "resetLink": "/password?token=demo-recovery-2",
+      "expiryDate": "2026-11-01T12:00:00Z",
+      "status": "USED"
+    },
+    {
+      "email": "demo-ana@example.com",
+      "token": "demo-recovery-3",
+      "resetLink": "/password?token=demo-recovery-3",
+      "expiryDate": "2026-11-01T12:00:00Z",
+      "status": "EXPIRED"
+    },
+    {
+      "email": "demo-bruno@example.com",
+      "token": "demo-recovery-4",
+      "resetLink": "/password?token=demo-recovery-4",
+      "expiryDate": "2026-11-01T12:00:00Z",
+      "status": "REVOKED"
+    },
+    {
+      "email": "demo-carla@example.com",
+      "token": "demo-recovery-5",
+      "resetLink": "/password?token=demo-recovery-5",
+      "expiryDate": "2026-11-20T12:00:00Z",
+      "status": "PENDING"
+    }
+  ],
+  "telemetry": [
+    {
+      "id": 1,
+      "userId": "demo-customer",
+      "sessionId": "demo-session-1",
+      "status": "PROFILE_STARTED",
+      "sessionStart": "2026-11-18T09:00:00Z",
+      "groupSelections": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0
+      },
+      "comboSelections": {
+        "AF": 0,
+        "AFCC01": 0,
+        "AFCC02": 0,
+        "AFG": 0,
+        "AFI01": 0,
+        "AFIC01": 0,
+        "AFIC02": 0,
+        "AFPI": 0,
+        "ALC01": 0,
+        "ALI01": 0,
+        "ALI02": 0,
+        "ALP01": 0,
+        "ALP02": 0,
+        "ALR01": 0,
+        "ALR02": 0,
+        "AP": 0
+      },
+      "formSubmissions": 0,
+      "finalSelection": [],
+      "abandonedSelections": [],
+      "activeTags": [],
+      "abandonedTags": [],
+      "activeConstraints": [
+        "requiresSpaceSide",
+        "requiresVehicle"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 0,
+      "elapsedTime": 120000
+    },
+    {
+      "id": 2,
+      "userId": "demo-editor",
+      "sessionId": "demo-session-2",
+      "status": "CUSTOMIZING",
+      "sessionStart": "2026-11-18T10:00:00Z",
+      "groupSelections": {
+        "A": 2,
+        "B": 0,
+        "C": 2,
+        "D": 2
+      },
+      "comboSelections": {
+        "AF": 2,
+        "AFCC01": 0,
+        "AFCC02": 0,
+        "AFG": 2,
+        "AFI01": 0,
+        "AFIC01": 2,
+        "AFIC02": 0,
+        "AFPI": 0,
+        "ALC01": 0,
+        "ALI01": 0,
+        "ALI02": 0,
+        "ALP01": 0,
+        "ALP02": 0,
+        "ALR01": 0,
+        "ALR02": 0,
+        "AP": 0
+      },
+      "formSubmissions": 2,
+      "finalSelection": [],
+      "abandonedSelections": [
+        "AFG",
+        "AF",
+        "AFIC01"
+      ],
+      "activeTags": [],
+      "abandonedTags": [
+        "farroupilha-combinada",
+        "farroupilha-frontal",
+        "farroupilha-garagem",
+        "farroupilha-lateral",
+        "farroupilha-sala"
+      ],
+      "activeConstraints": [
+        "requiresSpaceFront",
+        "requiresSpaceSide",
+        "requiresVehicle"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 1,
+      "elapsedTime": 180000
+    },
+    {
+      "id": 3,
+      "userId": "demo-ana",
+      "sessionId": "demo-session-3",
+      "status": "VALIDATED",
+      "sessionStart": "2026-11-18T11:00:00Z",
+      "groupSelections": {
+        "A": 0,
+        "B": 3,
+        "C": 3,
+        "D": 0
+      },
+      "comboSelections": {
+        "AF": 0,
+        "AFCC01": 0,
+        "AFCC02": 0,
+        "AFG": 0,
+        "AFI01": 0,
+        "AFIC01": 0,
+        "AFIC02": 0,
+        "AFPI": 0,
+        "ALC01": 0,
+        "ALI01": 0,
+        "ALI02": 1,
+        "ALP01": 0,
+        "ALP02": 1,
+        "ALR01": 0,
+        "ALR02": 0,
+        "AP": 0
+      },
+      "formSubmissions": 3,
+      "finalSelection": [
+        "ALP02",
+        "ALI02"
+      ],
+      "abandonedSelections": [],
+      "activeTags": [
+        "farroupilha-acesso",
+        "farroupilha-alinhada",
+        "farroupilha-combinada",
+        "farroupilha-comodo",
+        "farroupilha-garagem",
+        "farroupilha-lateral"
+      ],
+      "abandonedTags": [],
+      "activeConstraints": [
+        "requiresSpaceSide",
+        "requiresVehicle"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 0,
+      "elapsedTime": 240000
+    },
+    {
+      "id": 4,
+      "userId": "demo-bruno",
+      "sessionId": "demo-session-4",
+      "status": "PROFILE_STARTED",
+      "sessionStart": "2026-11-17T09:00:00Z",
+      "groupSelections": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0
+      },
+      "comboSelections": {
+        "AF": 0,
+        "AFCC01": 0,
+        "AFCC02": 0,
+        "AFG": 0,
+        "AFI01": 0,
+        "AFIC01": 0,
+        "AFIC02": 0,
+        "AFPI": 0,
+        "ALC01": 0,
+        "ALI01": 0,
+        "ALI02": 0,
+        "ALP01": 0,
+        "ALP02": 0,
+        "ALR01": 0,
+        "ALR02": 0,
+        "AP": 0
+      },
+      "formSubmissions": 0,
+      "finalSelection": [],
+      "abandonedSelections": [],
+      "activeTags": [],
+      "abandonedTags": [],
+      "activeConstraints": [
+        "requiresSpaceSide",
+        "requiresSpaceBack"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 1,
+      "elapsedTime": 300000
+    },
+    {
+      "id": 5,
+      "userId": "demo-carla",
+      "sessionId": "demo-session-5",
+      "status": "CUSTOMIZING",
+      "sessionStart": "2026-11-17T10:00:00Z",
+      "groupSelections": {
+        "A": 0,
+        "B": 0,
+        "C": 2,
+        "D": 0
+      },
+      "comboSelections": {
+        "AF": 0,
+        "AFCC01": 0,
+        "AFCC02": 0,
+        "AFG": 1,
+        "AFI01": 0,
+        "AFIC01": 0,
+        "AFIC02": 0,
+        "AFPI": 0,
+        "ALC01": 0,
+        "ALI01": 0,
+        "ALI02": 0,
+        "ALP01": 0,
+        "ALP02": 0,
+        "ALR01": 0,
+        "ALR02": 0,
+        "AP": 0
+      },
+      "formSubmissions": 2,
+      "finalSelection": [],
+      "abandonedSelections": [
+        "AFG"
+      ],
+      "activeTags": [],
+      "abandonedTags": [
+        "farroupilha-avancada",
+        "farroupilha-frontal",
+        "farroupilha-garagem",
+        "farroupilha-lateral"
+      ],
+      "activeConstraints": [
+        "requiresSpaceFront",
+        "requiresSpaceSide"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 0,
+      "elapsedTime": 360000
+    },
+    {
+      "id": 6,
+      "userId": "demo-customer",
+      "sessionId": "demo-session-6",
+      "status": "VALIDATED",
+      "sessionStart": "2026-11-17T11:00:00Z",
+      "groupSelections": {
+        "A": 0,
+        "B": 3,
+        "C": 0,
+        "D": 0
+      },
+      "comboSelections": {
+        "AF": 0,
+        "AFCC01": 0,
+        "AFCC02": 0,
+        "AFG": 0,
+        "AFI01": 0,
+        "AFIC01": 0,
+        "AFIC02": 0,
+        "AFPI": 0,
+        "ALC01": 0,
+        "ALI01": 0,
+        "ALI02": 0,
+        "ALP01": 0,
+        "ALP02": 2,
+        "ALR01": 0,
+        "ALR02": 0,
+        "AP": 0
+      },
+      "formSubmissions": 3,
+      "finalSelection": [
+        "ALP02"
+      ],
+      "abandonedSelections": [],
+      "activeTags": [
+        "farroupilha-acesso",
+        "farroupilha-comodo",
+        "farroupilha-lateral",
+        "farroupilha-posterior"
+      ],
+      "abandonedTags": [],
+      "activeConstraints": [
+        "requiresSpaceBack"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 1,
+      "elapsedTime": 420000
+    },
+    {
+      "id": 7,
+      "userId": "demo-editor",
+      "sessionId": "demo-session-7",
+      "status": "PROFILE_STARTED",
+      "sessionStart": "2026-11-16T09:00:00Z",
+      "groupSelections": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0
+      },
+      "comboSelections": {
+        "AF": 0,
+        "AFCC01": 0,
+        "AFCC02": 0,
+        "AFG": 0,
+        "AFI01": 0,
+        "AFIC01": 0,
+        "AFIC02": 0,
+        "AFPI": 0,
+        "ALC01": 0,
+        "ALI01": 0,
+        "ALI02": 0,
+        "ALP01": 0,
+        "ALP02": 0,
+        "ALR01": 0,
+        "ALR02": 0,
+        "AP": 0
+      },
+      "formSubmissions": 0,
+      "finalSelection": [],
+      "abandonedSelections": [],
+      "activeTags": [],
+      "abandonedTags": [],
+      "activeConstraints": [
+        "requiresSpaceSide"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 0,
+      "elapsedTime": 480000
+    },
+    {
+      "id": 8,
+      "userId": "demo-ana",
+      "sessionId": "demo-session-8",
+      "status": "CUSTOMIZING",
+      "sessionStart": "2026-11-16T10:00:00Z",
+      "groupSelections": {
+        "A": 0,
+        "B": 2,
+        "C": 0,
+        "D": 0
+      },
+      "comboSelections": {
+        "AF": 0,
+        "AFCC01": 0,
+        "AFCC02": 0,
+        "AFG": 0,
+        "AFI01": 0,
+        "AFIC01": 0,
+        "AFIC02": 0,
+        "AFPI": 0,
+        "ALC01": 0,
+        "ALI01": 0,
+        "ALI02": 0,
+        "ALP01": 0,
+        "ALP02": 0,
+        "ALR01": 0,
+        "ALR02": 2,
+        "AP": 0
+      },
+      "formSubmissions": 2,
+      "finalSelection": [],
+      "abandonedSelections": [
+        "ALR02"
+      ],
+      "activeTags": [],
+      "abandonedTags": [
+        "farroupilha-cozinha",
+        "farroupilha-lateral",
+        "farroupilha-recuo",
+        "farroupilha-refeicoes"
+      ],
+      "activeConstraints": [
+        "requiresSpaceSide"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 1,
+      "elapsedTime": 540000
+    },
+    {
+      "id": 9,
+      "userId": "demo-bruno",
+      "sessionId": "demo-session-9",
+      "status": "VALIDATED",
+      "sessionStart": "2026-11-16T11:00:00Z",
+      "groupSelections": {
+        "A": 3,
+        "B": 3,
+        "C": 3,
+        "D": 3
+      },
+      "comboSelections": {
+        "AF": 1,
+        "AFCC01": 1,
+        "AFCC02": 0,
+        "AFG": 0,
+        "AFI01": 0,
+        "AFIC01": 0,
+        "AFIC02": 0,
+        "AFPI": 0,
+        "ALC01": 1,
+        "ALI01": 0,
+        "ALI02": 0,
+        "ALP01": 1,
+        "ALP02": 0,
+        "ALR01": 0,
+        "ALR02": 0,
+        "AP": 0
+      },
+      "formSubmissions": 3,
+      "finalSelection": [
+        "AF",
+        "ALP01",
+        "ALC01",
+        "AFCC01"
+      ],
+      "abandonedSelections": [],
+      "activeTags": [
+        "farroupilha-acesso",
+        "farroupilha-combinada",
+        "farroupilha-comodo",
+        "farroupilha-dormitorio",
+        "farroupilha-frontal",
+        "farroupilha-garagem",
+        "farroupilha-lateral",
+        "farroupilha-sala"
+      ],
+      "abandonedTags": [],
+      "activeConstraints": [
+        "requiresSpaceFront",
+        "requiresSpaceSide",
+        "requiresVehicle"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 0,
+      "elapsedTime": 600000
+    },
+    {
+      "id": 10,
+      "userId": "demo-carla",
+      "sessionId": "demo-session-10",
+      "status": "PROFILE_STARTED",
+      "sessionStart": "2026-11-15T09:00:00Z",
+      "groupSelections": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0
+      },
+      "comboSelections": {
+        "AF": 0,
+        "AFCC01": 0,
+        "AFCC02": 0,
+        "AFG": 0,
+        "AFI01": 0,
+        "AFIC01": 0,
+        "AFIC02": 0,
+        "AFPI": 0,
+        "ALC01": 0,
+        "ALI01": 0,
+        "ALI02": 0,
+        "ALP01": 0,
+        "ALP02": 0,
+        "ALR01": 0,
+        "ALR02": 0,
+        "AP": 0
+      },
+      "formSubmissions": 0,
+      "finalSelection": [],
+      "abandonedSelections": [],
+      "activeTags": [],
+      "abandonedTags": [],
+      "activeConstraints": [
+        "requiresSpaceFront",
+        "requiresSpaceSide",
+        "requiresVehicle"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 1,
+      "elapsedTime": 660000
+    },
+    {
+      "id": 11,
+      "userId": "demo-customer",
+      "sessionId": "demo-session-11",
+      "status": "CUSTOMIZING",
+      "sessionStart": "2026-11-15T10:00:00Z",
+      "groupSelections": {
+        "A": 2,
+        "B": 2,
+        "C": 2,
+        "D": 2
+      },
+      "comboSelections": {
+        "AF": 1,
+        "AFCC01": 0,
+        "AFCC02": 0,
+        "AFG": 1,
+        "AFI01": 0,
+        "AFIC01": 0,
+        "AFIC02": 0,
+        "AFPI": 1,
+        "ALC01": 0,
+        "ALI01": 0,
+        "ALI02": 0,
+        "ALP01": 0,
+        "ALP02": 0,
+        "ALR01": 0,
+        "ALR02": 0,
+        "AP": 1
+      },
+      "formSubmissions": 2,
+      "finalSelection": [],
+      "abandonedSelections": [
+        "AF",
+        "AP",
+        "AFG",
+        "AFPI"
+      ],
+      "activeTags": [],
+      "abandonedTags": [
+        "farroupilha-acesso",
+        "farroupilha-combinada",
+        "farroupilha-comodo",
+        "farroupilha-frontal",
+        "farroupilha-garagem",
+        "farroupilha-lateral",
+        "farroupilha-posterior",
+        "farroupilha-sala"
+      ],
+      "activeConstraints": [
+        "requiresSpaceFront",
+        "requiresSpaceSide",
+        "requiresSpaceBack",
+        "requiresVehicle"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 0,
+      "elapsedTime": 720000
+    },
+    {
+      "id": 12,
+      "userId": "demo-editor",
+      "sessionId": "demo-session-12",
+      "status": "VALIDATED",
+      "sessionStart": "2026-11-15T11:00:00Z",
+      "groupSelections": {
+        "A": 0,
+        "B": 3,
+        "C": 0,
+        "D": 0
+      },
+      "comboSelections": {
+        "AF": 0,
+        "AFCC01": 0,
+        "AFCC02": 0,
+        "AFG": 0,
+        "AFI01": 0,
+        "AFIC01": 0,
+        "AFIC02": 0,
+        "AFPI": 0,
+        "ALC01": 0,
+        "ALI01": 0,
+        "ALI02": 0,
+        "ALP01": 2,
+        "ALP02": 0,
+        "ALR01": 0,
+        "ALR02": 0,
+        "AP": 0
+      },
+      "formSubmissions": 3,
+      "finalSelection": [
+        "ALP01"
+      ],
+      "abandonedSelections": [],
+      "activeTags": [
+        "farroupilha-acesso",
+        "farroupilha-comodo",
+        "farroupilha-dormitorio",
+        "farroupilha-lateral",
+        "farroupilha-posterior"
+      ],
+      "abandonedTags": [],
+      "activeConstraints": [
+        "requiresSpaceSide"
+      ],
+      "abandonedConstraints": [],
+      "problemSpace": {
+        "residentsCount": "4",
+        "hasVehicle": "true",
+        "hasSpaceFront": "true",
+        "hasSpaceSide": "true",
+        "hasSpaceBack": "true"
+      },
+      "formResets": 1,
+      "elapsedTime": 780000
+    }
+  ],
+  "files": [
+    {
+      "projectId": "demo-house",
+      "fileName": "base.png",
+      "asset": "base.png",
+      "size": 22263,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "8cbe831d4b3b38b281ed5a57c5e1b3b98dfbcb74f16308a52db47b51f20f9375.png",
+      "asset": "8cbe831d4b3b38b281ed5a57c5e1b3b98dfbcb74f16308a52db47b51f20f9375.png",
+      "size": 25514,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "d8c656f11568fff93e4896f3f298bf4baf5eb37ffe3b13da236ebc94d1f84c52.png",
+      "asset": "d8c656f11568fff93e4896f3f298bf4baf5eb37ffe3b13da236ebc94d1f84c52.png",
+      "size": 23786,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "b9ba74f3b7d337fb8661b19f0483fc1c20420cc00c3ae29be056ed0fce9416d7.png",
+      "asset": "b9ba74f3b7d337fb8661b19f0483fc1c20420cc00c3ae29be056ed0fce9416d7.png",
+      "size": 22535,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "84810bfea2375dab1b1c8417b8eed248488f55b002f091f4d4ef37dffca3b307.png",
+      "asset": "84810bfea2375dab1b1c8417b8eed248488f55b002f091f4d4ef37dffca3b307.png",
+      "size": 23623,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "886ca71ced9c4e2d234a6c143d60b871e97de0fcdf88801eb247e30f186ef2a1.png",
+      "asset": "886ca71ced9c4e2d234a6c143d60b871e97de0fcdf88801eb247e30f186ef2a1.png",
+      "size": 23803,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "74e5c62412041b736e5755514318af5e2d8bdab8f84d38ba86af40b3f7f6c291.png",
+      "asset": "74e5c62412041b736e5755514318af5e2d8bdab8f84d38ba86af40b3f7f6c291.png",
+      "size": 24439,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "c89fa76ce653deb45c9f2c1c3ddc9561b50ef2d2426f4fae792c2e0151609029.png",
+      "asset": "c89fa76ce653deb45c9f2c1c3ddc9561b50ef2d2426f4fae792c2e0151609029.png",
+      "size": 22674,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "e96b4d4bd5f0fc117d4c12daa5b641e16d4d0f4a3a6a829157977f1c8f3e926d.png",
+      "asset": "e96b4d4bd5f0fc117d4c12daa5b641e16d4d0f4a3a6a829157977f1c8f3e926d.png",
+      "size": 22787,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "c1f34c2baec4427f48b756dceed688f38ef7c8fb0d3950e79bb88ff96ce9b306.png",
+      "asset": "c1f34c2baec4427f48b756dceed688f38ef7c8fb0d3950e79bb88ff96ce9b306.png",
+      "size": 24145,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "2150c0ccde3cc445ba742a365fe0f5b71c8d1e245a73d26285e9366da8e2db18.png",
+      "asset": "2150c0ccde3cc445ba742a365fe0f5b71c8d1e245a73d26285e9366da8e2db18.png",
+      "size": 24827,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "7d0e869a646a7d6d83b8fc390ef62c394ebe01763e84982740b7f095bebd57c8.png",
+      "asset": "7d0e869a646a7d6d83b8fc390ef62c394ebe01763e84982740b7f095bebd57c8.png",
+      "size": 25220,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "b8529442b5034e7a611886d188cae632e4da3fc3b00976129f564ffa5240d2d6.png",
+      "asset": "b8529442b5034e7a611886d188cae632e4da3fc3b00976129f564ffa5240d2d6.png",
+      "size": 23880,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "3fb6c15ebfcf82ce7338750549845f8f7267c81c051287f7d7927e64026fb563.png",
+      "asset": "3fb6c15ebfcf82ce7338750549845f8f7267c81c051287f7d7927e64026fb563.png",
+      "size": 21362,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "645d58f6953ae0f45c431f97cb68a5ad9253ab114f345e6e4cdabf76c4b5901d.png",
+      "asset": "645d58f6953ae0f45c431f97cb68a5ad9253ab114f345e6e4cdabf76c4b5901d.png",
+      "size": 25787,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "7be969fb4361662f00205d5b45211ad348b6684f18468cdc3d3ee0e90a4886a1.png",
+      "asset": "7be969fb4361662f00205d5b45211ad348b6684f18468cdc3d3ee0e90a4886a1.png",
+      "size": 22692,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "9b31d4edf386cb24248c71da624c02f71e3565d3a3c4e565f921fb851d5b58bc.png",
+      "asset": "9b31d4edf386cb24248c71da624c02f71e3565d3a3c4e565f921fb851d5b58bc.png",
+      "size": 21990,
+      "type": "image/png"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "base.ifc",
+      "asset": "base.ifc",
+      "size": 9325912,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "8cbe831d4b3b38b281ed5a57c5e1b3b98dfbcb74f16308a52db47b51f20f9375.ifc",
+      "asset": "8cbe831d4b3b38b281ed5a57c5e1b3b98dfbcb74f16308a52db47b51f20f9375.ifc",
+      "size": 10261991,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "d8c656f11568fff93e4896f3f298bf4baf5eb37ffe3b13da236ebc94d1f84c52.ifc",
+      "asset": "d8c656f11568fff93e4896f3f298bf4baf5eb37ffe3b13da236ebc94d1f84c52.ifc",
+      "size": 10279877,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "b9ba74f3b7d337fb8661b19f0483fc1c20420cc00c3ae29be056ed0fce9416d7.ifc",
+      "asset": "b9ba74f3b7d337fb8661b19f0483fc1c20420cc00c3ae29be056ed0fce9416d7.ifc",
+      "size": 10589803,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "84810bfea2375dab1b1c8417b8eed248488f55b002f091f4d4ef37dffca3b307.ifc",
+      "asset": "84810bfea2375dab1b1c8417b8eed248488f55b002f091f4d4ef37dffca3b307.ifc",
+      "size": 9710625,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "886ca71ced9c4e2d234a6c143d60b871e97de0fcdf88801eb247e30f186ef2a1.ifc",
+      "asset": "886ca71ced9c4e2d234a6c143d60b871e97de0fcdf88801eb247e30f186ef2a1.ifc",
+      "size": 10272413,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "74e5c62412041b736e5755514318af5e2d8bdab8f84d38ba86af40b3f7f6c291.ifc",
+      "asset": "74e5c62412041b736e5755514318af5e2d8bdab8f84d38ba86af40b3f7f6c291.ifc",
+      "size": 9377503,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "c89fa76ce653deb45c9f2c1c3ddc9561b50ef2d2426f4fae792c2e0151609029.ifc",
+      "asset": "c89fa76ce653deb45c9f2c1c3ddc9561b50ef2d2426f4fae792c2e0151609029.ifc",
+      "size": 8602023,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "e96b4d4bd5f0fc117d4c12daa5b641e16d4d0f4a3a6a829157977f1c8f3e926d.ifc",
+      "asset": "e96b4d4bd5f0fc117d4c12daa5b641e16d4d0f4a3a6a829157977f1c8f3e926d.ifc",
+      "size": 10002825,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "c1f34c2baec4427f48b756dceed688f38ef7c8fb0d3950e79bb88ff96ce9b306.ifc",
+      "asset": "c1f34c2baec4427f48b756dceed688f38ef7c8fb0d3950e79bb88ff96ce9b306.ifc",
+      "size": 10317923,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "2150c0ccde3cc445ba742a365fe0f5b71c8d1e245a73d26285e9366da8e2db18.ifc",
+      "asset": "2150c0ccde3cc445ba742a365fe0f5b71c8d1e245a73d26285e9366da8e2db18.ifc",
+      "size": 10597393,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "7d0e869a646a7d6d83b8fc390ef62c394ebe01763e84982740b7f095bebd57c8.ifc",
+      "asset": "7d0e869a646a7d6d83b8fc390ef62c394ebe01763e84982740b7f095bebd57c8.ifc",
+      "size": 10598895,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "b8529442b5034e7a611886d188cae632e4da3fc3b00976129f564ffa5240d2d6.ifc",
+      "asset": "b8529442b5034e7a611886d188cae632e4da3fc3b00976129f564ffa5240d2d6.ifc",
+      "size": 9375673,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "3fb6c15ebfcf82ce7338750549845f8f7267c81c051287f7d7927e64026fb563.ifc",
+      "asset": "3fb6c15ebfcf82ce7338750549845f8f7267c81c051287f7d7927e64026fb563.ifc",
+      "size": 10589402,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "645d58f6953ae0f45c431f97cb68a5ad9253ab114f345e6e4cdabf76c4b5901d.ifc",
+      "asset": "645d58f6953ae0f45c431f97cb68a5ad9253ab114f345e6e4cdabf76c4b5901d.ifc",
+      "size": 9400459,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "7be969fb4361662f00205d5b45211ad348b6684f18468cdc3d3ee0e90a4886a1.ifc",
+      "asset": "7be969fb4361662f00205d5b45211ad348b6684f18468cdc3d3ee0e90a4886a1.ifc",
+      "size": 10558853,
+      "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "9b31d4edf386cb24248c71da624c02f71e3565d3a3c4e565f921fb851d5b58bc.ifc",
+      "asset": "9b31d4edf386cb24248c71da624c02f71e3565d3a3c4e565f921fb851d5b58bc.ifc",
+      "size": 9346964,
+      "type": "application/x-step"
+    }
+  ]
+}

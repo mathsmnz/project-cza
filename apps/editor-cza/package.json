@@ -13,21 +13,19 @@
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
     "lint": "eslint . --fix --cache",
-    "format": "prettier --write src/"
+    "format": "prettier --write src/",
+    "test:unit": "vitest run"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.16",
-    "@thatopen/components": "2.4.4",
-    "@thatopen/components-front": "2.4.4",
-    "@thatopen/fragments": "2.4.0",
-    "@types/three": "^0.180.0",
     "axios": "^1.13.1",
     "pinia": "^3.0.3",
     "tailwindcss": "^4.1.16",
-    "three": "0.160.1",
     "vue": "^3.5.22",
     "vue-router": "^4.6.3",
-    "web-ifc": "0.0.66"
+    "@cza/ui": "workspace:*",
+    "@cza/api": "workspace:*",
+    "@cza/ifc": "workspace:*"
   },
   "devDependencies": {
     "@tsconfig/node22": "^22.0.2",
@@ -44,6 +42,9 @@
     "typescript": "~5.9.0",
     "vite": "^7.1.11",
     "vite-plugin-vue-devtools": "^8.0.3",
-    "vue-tsc": "^3.1.1"
+    "vue-tsc": "^3.1.1",
+    "@vue/test-utils": "2.4.6",
+    "jsdom": "27.2.0",
+    "vitest": "4.0.15"
   }
 }

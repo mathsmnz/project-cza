@@ -20,6 +20,14 @@
           >
             Sobre
           </RouterLink>
+          <RouterLink
+            v-if="isAuthenticated"
+            to="/kbrs-filter"
+            class="text-gray-600 hover:text-gray-600 transition-colors text-sm font-medium"
+            active-class="text-black font-semibold"
+          >
+            Filtragem KBRS
+          </RouterLink>
           <!-- Add other main navigation links here -->
         </div>
       </div>

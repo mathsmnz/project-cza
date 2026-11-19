@@ -1,0 +1,36 @@
+{
+  "name": "@cza/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./demo-mode": "./src/demo-mode.ts",
+    "./client": "./src/client.ts",
+    "./refresh": "./src/refresh.ts",
+    "./types": "./src/types.ts",
+    "./auth": "./src/auth.ts",
+    "./users": "./src/users.ts",
+    "./invitations": "./src/invitations.ts",
+    "./recovery": "./src/recovery.ts",
+    "./projects": "./src/projects.ts",
+    "./selections": "./src/selections.ts",
+    "./files": "./src/files.ts",
+    "./stats": "./src/stats.ts",
+    "./telemetry": "./src/telemetry.ts",
+    "./tags": "./src/tags.ts",
+    "./setup": "./src/setup.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "axios": "^1.12.2"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.0",
+    "vitest": "4.0.15"
+  }
+}

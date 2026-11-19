@@ -8,7 +8,7 @@ import CreateUser from '@/components/dashboard/modals/user/CreateUser.vue'
 import { createProject, inviteUser } from '@/api/axios.ts'
 import { useAdminUserStore } from '@/stores/adminUser.ts'
 import { useToastStore } from '@/stores/toast.ts'
-import ToastNotification from '@/components/ToastNotification.vue'
+import { UiNavigationDrawer, UiToast as ToastNotification } from '@cza/ui'
 import { useProjectStore } from '@/stores/adminProjects.ts'
 import { storeToRefs } from 'pinia'
 import CreateProject from '@/components/dashboard/modals/user/CreateProject.vue'
@@ -25,6 +25,16 @@ const currentTitle = computed(() => {
   return String(title).toLowerCase()
 })
 
+const pageTitle = computed(
+  () =>
+    ({
+      overview: 'Visão geral',
+      projects: 'Projetos',
+      users: 'Usuários',
+      analytics: 'Análises',
+      arm: 'ARM',
+    })[currentTitle.value] || 'Dashboard',
+)
 const isSidebarOpen = ref(false)
 
 const toggleSidebar = () => {
@@ -45,7 +55,6 @@ const showProjectCreator = ref<boolean>(false)
 
 const openUserCreation = () => {
   showUserCreator.value = true
-  console.log('Opening user creation modal')
 }
 
 const openProjectCreation = async () => {
@@ -53,7 +62,6 @@ const openProjectCreation = async () => {
   if (usersPage.value.empty) {
     await adminUserStore.loadUsers()
   }
-  console.log('Opening project creation modal')
 }
 
 const closeProjectCreation = () => {
@@ -72,11 +80,9 @@ const createUserRequest = async (
 ) => {
   try {
     const invitationResponse = await inviteUser(userCreationRequest)
-    console.log('Invitation created:', invitationResponse)
     toastStore.addToast('Convite criado com sucesso!', 'success')
     onSuccess(invitationResponse.registrationLink)
   } catch (err) {
-    console.error('Failed to create user invitation:', err)
     toastStore.addToast('Falha ao criar convite de usuário.', 'error')
     onError()
   }
@@ -89,12 +95,10 @@ const createProjectRequest = async (
 ) => {
   try {
     const projectResponse = await createProject(projectCreationRequest)
-    console.log('Create project request:', projectResponse)
     await adminProjectStore.loadProjects()
     toastStore.addToast('Projeto criado com sucesso!', 'success')
     onSuccess(true)
   } catch (error) {
-    console.error('Failed to create project:', error)
     toastStore.addToast('Falha ao criar projeto.', 'error')
     onError()
   }
@@ -103,47 +107,33 @@ const createProjectRequest = async (
 onMounted(async () => {
   await adminProjectStore.loadProjects()
 })
-
-const handleSearch = (query: string) => {
-  console.log('Search query:', query)
-  // Implement search logic or emit to child components
-}
 </script>
 
 <template>
-  <div class="flex h-full w-screen bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden relative">
-    
-    <!-- Mobile overlay -->
-    <div 
-      v-if="isSidebarOpen" 
-      @click="isSidebarOpen = false" 
-      class="fixed inset-0 bg-black/50 z-40 md:hidden"
-    ></div>
-
-    <!-- Sidebar -->
-    <div :class="[
-      'fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out md:relative md:translate-x-0',
-      isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-    ]">
-      <DashboardSidebar class="h-full" @close="isSidebarOpen = false" />
+  <div class="flex h-full w-screen bg-gray-50 overflow-hidden relative">
+    <div class="hidden md:flex shrink-0">
+      <DashboardSidebar class="h-full" />
     </div>
+    <UiNavigationDrawer v-if="isSidebarOpen" @close="isSidebarOpen = false">
+      <DashboardSidebar class="w-full border-r-0" @close="isSidebarOpen = false" />
+    </UiNavigationDrawer>
 
     <!-- Main Content Area -->
-    <div class="flex-1 flex flex-col overflow-hidden">
+    <div class="min-w-0 flex-1 flex flex-col overflow-hidden">
       <!-- Header -->
       <DashboardHeader
         :title="currentTitle"
+        :sidebar-open="isSidebarOpen"
         @create-user="openUserCreation"
         @create-project="openProjectCreation"
-        @search="handleSearch"
         @toggle-sidebar="toggleSidebar"
       />
 
       <main class="flex-1 overflow-auto p-4 md:p-8">
         <div class="max-w-7xl mx-auto flex flex-col space-y-6">
           <header class="flex items-center justify-between border-b border-gray-300 pb-4">
-            <h1 class="text-3xl font-bold text-gray-900 uppercase tracking-wide">
-              {{ currentTitle.charAt(0).toUpperCase() + currentTitle.slice(1) }}
+            <h1 class="text-3xl font-semibold text-gray-950 tracking-tight">
+              {{ pageTitle }}
             </h1>
           </header>
 

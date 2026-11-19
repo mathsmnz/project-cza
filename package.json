@@ -2,6 +2,8 @@
   "name": "project-cza",
   "private": true,
   "scripts": {
+    "dev:demo": "pnpm --parallel --filter dashboard-cza --filter editor-cza --filter sistema-cza run dev --mode demo",
+    "build:demo": "pnpm --filter dashboard-cza --filter editor-cza --filter sistema-cza run build --mode demo",
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",

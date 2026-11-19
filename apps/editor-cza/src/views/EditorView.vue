@@ -1,137 +1,19 @@
 <template>
-  <div class="flex h-full w-screen bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
-    <div class="flex-grow overflow-auto p-6">
+  <div class="flex h-full w-full min-w-0 bg-gray-50 overflow-hidden">
+    <div class="flex-grow min-w-0 overflow-auto p-4 sm:p-6">
       <div class="max-w-7xl mx-auto">
-        <div
-          class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4"
-        >
+        <div class="flex flex-col items-start mb-6 gap-4">
           <h1 class="text-2xl font-bold text-gray-900 uppercase tracking-wide">
             Editor de Customizações
           </h1>
-          <div class="flex items-center gap-3">
-            <button
-              @click="loadFile"
-              class="inline-flex items-center px-4 py-2 border-2 border-gray-300 text-sm font-semibold text-gray-700 bg-white hover:border-black hover:bg-gray-50 transition-colors"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5 mr-2"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                />
-              </svg>
-              Carregar JSON
-            </button>
-            <button
-              @click="saveFile"
-              class="inline-flex items-center px-4 py-2 border-2 border-black text-sm font-semibold text-white bg-black hover:bg-white hover:text-black transition-colors"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5 mr-2"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-                />
-              </svg>
-              Download JSON
-            </button>
-            <button
-              @click="setBaseFile"
-              class="inline-flex items-center px-4 py-2 border-2 border-black text-sm font-semibold text-white bg-green-800 hover:bg-green-300 hover:text-black transition-colors"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5 mr-2"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-                />
-              </svg>
-              Definir IFC base
-            </button>
-
-            <button
-              @click="handleUploadBaseImage"
-              class="inline-flex items-center px-4 py-2 border-2 border-black text-sm font-semibold text-white bg-green-800 hover:bg-green-300 hover:text-black transition-colors"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5 mr-2"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                />
-              </svg>
-              Upload Imagem Base
-            </button>
-
-            <button
-              @click="openBaseModelEditor"
-              class="inline-flex items-center px-4 py-2 border-2 border-black text-sm font-semibold text-black bg-white hover:bg-gray-100 transition-colors"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              Configurar Casa Base
-            </button>
-
-            <button
-              @click="showTagsManager = true"
-              class="inline-flex items-center px-4 py-2 border-2 border-black text-sm font-semibold text-white bg-blue-800 hover:bg-blue-300 hover:text-black transition-colors"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-              </svg>
-              Gerenciar Tags
-            </button>
-
-            <button
-              @click="uploadSelection"
-              class="inline-flex items-center px-4 py-2 border-2 border-black text-sm font-semibold text-white bg-black hover:bg-white hover:text-black transition-colors"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5 mr-2"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-                />
-              </svg>
-              Publicar Projeto
-            </button>
+          <div class="cza-action-group" aria-label="Ações do projeto">
+            <UiButton @click="loadFile">Carregar JSON</UiButton>
+            <UiButton @click="saveFile">Download JSON</UiButton>
+            <UiButton @click="setBaseFile">Definir IFC base</UiButton>
+            <UiButton @click="handleUploadBaseImage">Upload Imagem Base</UiButton>
+            <UiButton @click="openBaseModelEditor">Configurar Casa Base</UiButton>
+            <UiButton @click="showTagsManager = true">Gerenciar Tags</UiButton>
+            <UiButton variant="primary" @click="uploadSelection">Publicar Projeto</UiButton>
           </div>
         </div>
 
@@ -186,6 +68,8 @@
       :base-cost="currentProject?.baseCost ?? null"
       :base-value="currentProject?.baseValue ?? null"
       :base-area="baseModelArea"
+      :busy="baseModelBusy"
+      :error="baseModelError"
       :base-residents="currentProject?.baseResidents ?? null"
       :base-ifc-file-id="'base.ifc'"
       @save="saveBaseModel"
@@ -230,7 +114,7 @@ import ComboEditor from '@/components/editor/modals/ComboEditor.vue'
 import SelectionEditor from '@/components/editor/modals/SelectionEditor.vue'
 import BaseModelEditor from '@/components/editor/modals/BaseModelEditor.vue'
 import TagsManager from '@/components/editor/modals/TagsManager.vue'
-import ToastNotification from '@/components/ToastNotification.vue'
+import { UiButton, UiToast as ToastNotification } from '@cza/ui'
 import IfcEditor from '@/components/editor/modals/IfcEditor.vue'
 import GroupsCard from '@/components/editor/GroupsCard.vue'
 import ComboCard from '@/components/editor/ComboCard.vue'
@@ -238,11 +122,18 @@ import type { Combo, CustomizationSchema, Group, Selection } from '@/types/types
 import { generateUniqueId } from '@/util/util.ts'
 import { useProjectsStore } from '@/stores/projects.ts'
 import { storeToRefs } from 'pinia'
-import { downloadProjectFile, setProjectSelections, updateProjectBaseModel, fetchProjectSelections, uploadProjectFile } from '@/api/axios.ts'
+import {
+  downloadProjectFile,
+  setProjectSelections,
+  updateProjectBaseModel,
+  fetchProjectSelections,
+  uploadProjectFile,
+} from '@/api/axios.ts'
 import PlantsCard from '@/components/editor/PlantsCard.vue'
 
 export default {
   components: {
+    UiButton,
     PlantsCard,
     ComboCard,
     GroupsCard,
@@ -266,7 +157,7 @@ export default {
     const toastState = reactive({
       show: false,
       message: '',
-      mode: 'success', // 'success', 'error', 'alert'
+      mode: 'success' as 'success' | 'error' | 'alert', // 'success', 'error', 'alert'
       duration: 3000, // Default duration
     })
 
@@ -290,7 +181,7 @@ export default {
           const customizations = await fetchProjectSelections(currentProject.value.id)
           if (customizations && customizations.selections) {
             for (const localSel of selections.value) {
-              const remoteSel = customizations.selections.find(s => s.id === localSel.id)
+              const remoteSel = customizations.selections.find((s) => s.id === localSel.id)
               if (remoteSel) {
                 localSel.hasImage = remoteSel.hasImage
                 localSel.hasIfc = remoteSel.hasIfc
@@ -339,7 +230,11 @@ export default {
       showViewer.value = true
     }
 
-    const showToast = (message: string, mode = 'success', duration = 3000) => {
+    const showToast = (
+      message: string,
+      mode: 'success' | 'error' | 'alert' = 'success',
+      duration = 3000,
+    ) => {
       toastState.message = message
       toastState.mode = mode
       toastState.duration = duration
@@ -407,7 +302,7 @@ export default {
       console.log(id)
       showViewer.value = true
       currentFile.value = id
-      const sel = selections.value.find(s => s.id === id)
+      const sel = selections.value.find((s) => s.id === id)
       viewerDisplayName.value = sel?.label ?? id
     }
 
@@ -453,13 +348,13 @@ export default {
             showToast('Projeto não encontrado', 'error')
             return
           }
-          
+
           showToast('Enviando imagem...', 'success')
 
           const newFile = new File([file], `${id}.png`, { type: 'image/png' })
           await uploadProjectFile(newFile, currentProject.value.id)
 
-          const index = selections.value.findIndex(s => s.id === id)
+          const index = selections.value.findIndex((s) => s.id === id)
           if (index !== -1 && selections.value[index]) {
             selections.value[index].hasImage = true
           }
@@ -506,7 +401,7 @@ export default {
         showToast(`Área extraída: ${area}m² atribuída à Casa Base.`, 'success')
       } else if (currentFile.value) {
         // currentFile.value is the selection ID (e.g. '0', '1', unique hash)
-        const index = selections.value.findIndex(s => s.id === currentFile.value)
+        const index = selections.value.findIndex((s) => s.id === currentFile.value)
         if (index !== -1 && selections.value[index]) {
           selections.value[index].area = area
           showToast(`Área extraída: ${area}m² atribuída à planta.`, 'success')
@@ -650,8 +545,11 @@ export default {
 
     const showBaseModelEditor = ref(false)
     const baseModelArea = ref<number | null>(null)
+    const baseModelBusy = ref(false)
+    const baseModelError = ref('')
 
     const openBaseModelEditor = () => {
+      baseModelError.value = ''
       showBaseModelEditor.value = true
     }
 
@@ -662,7 +560,13 @@ export default {
       baseResidents: number
       baseIfcFileId: string
     }) => {
-      if (!currentProject.value) return
+      if (baseModelBusy.value) return
+      if (!currentProject.value) {
+        baseModelError.value = 'Selecione um projeto para salvar a Casa Base.'
+        return
+      }
+      baseModelBusy.value = true
+      baseModelError.value = ''
       try {
         const updatedProject = await updateProjectBaseModel(currentProject.value.id, payload)
         currentProject.value.baseCost = updatedProject.baseCost
@@ -673,7 +577,9 @@ export default {
         showToast('Casa base configurada com sucesso.', 'success')
         showBaseModelEditor.value = false
       } catch (err) {
-        showToast('Erro ao atualizar a Casa Base', 'error')
+        baseModelError.value = 'Erro ao atualizar a Casa Base. Tente novamente.'
+      } finally {
+        baseModelBusy.value = false
       }
     }
 
@@ -823,6 +729,8 @@ export default {
       showToast,
       showBaseModelEditor,
       baseModelArea,
+      baseModelBusy,
+      baseModelError,
       openBaseModelEditor,
       saveBaseModel,
     }

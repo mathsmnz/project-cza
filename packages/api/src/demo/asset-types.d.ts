@@ -1,0 +1,8 @@
+declare module "*.png?url" {
+  const url: string;
+  export default url;
+}
+declare module "*.ifc?url" {
+  const url: string;
+  export default url;
+}

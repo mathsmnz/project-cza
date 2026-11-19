@@ -1,50 +1,24 @@
+import { coordinatedRefresh } from '@/util/refreshCoordinator'
 import { defineStore } from 'pinia'
-import axios  from 'axios'
-import type { AxiosInstance } from 'axios'
+import { createHttpClient } from '@cza/api/client'
+import { apiLogin, apiLogout, apiRefresh } from '@cza/api/auth'
 import router from '@/router'
 
 // ======================
 // Types
 // ======================
 
-export const authApi = axios.create({
-  baseURL: import.meta.env.VITE_BASE_API_PATH,
-  withCredentials: true,
-})
+export const authApi = createHttpClient(import.meta.env.VITE_BASE_API_PATH)
 
-export interface User {
-  id: string
-  email: string
-  lastname: string
-  name: string
-  username: string
-}
+export type { UserInfo as User, LoginResponse, RefreshResponse } from '@cza/api/types'
+import type { UserInfo as User, LoginResponse, AuthState } from '@cza/api/types'
 
-export interface LoginResponse {
-  accessToken: string
-  user: User
-}
-
-export interface RefreshResponse {
-  accessToken: string
-  user?: User
-}
-
-export interface AuthState {
-  accessToken: string | null
-  user: User | null
-}
+export type { AuthState } from '@cza/api/types'
 
 // ======================
 // Axios instance
 // ======================
-const api: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_BASE_API_PATH,
-  withCredentials: true, // necessary for refresh token cookie
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
+const api = authApi
 
 // ======================
 // Store
@@ -63,11 +37,6 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     setAccessToken(token: string | null) {
       this.accessToken = token
-      if (token) {
-        api.defaults.headers.common['Authorization'] = `Bearer ${token}`
-      } else {
-        delete api.defaults.headers.common['Authorization']
-      }
     },
 
     setUser(user: User | null) {
@@ -80,16 +49,16 @@ export const useAuthStore = defineStore('auth', {
      */
     async login(email: string, password: string): Promise<LoginResponse> {
       try {
-        const response = await api.post<LoginResponse>('/api/auth/v1/login', {
+        const response = await apiLogin(api, {
           email,
           password,
         })
 
-        this.setAccessToken(response.data.accessToken)
-        this.setUser(response.data.user)
-        return response.data
+        this.setAccessToken(response.accessToken)
+        this.setUser(response.user)
+        return response
       } catch (error: any) {
-        console.error('Login failed:', error)
+        console.error('Login failed')
         throw new Error(error.response?.data?.message || 'Login failed')
       }
     },
@@ -100,10 +69,10 @@ export const useAuthStore = defineStore('auth', {
      */
     async logout(): Promise<void> {
       try {
-        await api.post('/api/auth/v1/logout')
+        await apiLogout(api)
         await router.push('/')
       } catch (error) {
-        console.error('Logout failed', error)
+        console.error('Logout failed')
       } finally {
         this.setAccessToken(null)
         this.setUser(null)
@@ -115,15 +84,15 @@ export const useAuthStore = defineStore('auth', {
      */
     async refresh(): Promise<string> {
       try {
-        const response = await authApi.post<RefreshResponse>('/api/auth/v1/refresh')
+        const response = await coordinatedRefresh(() => apiRefresh(authApi))
 
-        this.setAccessToken(response.data.accessToken)
+        this.setAccessToken(response.accessToken)
 
-        if (response.data.user) {
-          this.setUser(response.data.user)
+        if (response.user) {
+          this.setUser(response.user)
         }
 
-        return response.data.accessToken
+        return response.accessToken
       } catch (error) {
         this.setAccessToken(null)
         this.setUser(null)
@@ -142,7 +111,7 @@ export const useAuthStore = defineStore('auth', {
       } catch (error) {
         this.setAccessToken(null)
         this.setUser(null)
-        console.error(error)
+        console.error('Silent authentication failed')
         return false
       }
     },

@@ -1,3 +1,4 @@
+import '@cza/ui/styles.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 

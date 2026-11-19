@@ -1,6 +1,6 @@
 <template>
-  <nav class="bg-white text-black font-montserrat border-b-2 border-black shadow-sm">
-    <div class="flex items-center justify-between max-w-8xl mx-auto px-4 lg:px-8 py-3">
+  <nav class="cza-public-header font-montserrat">
+    <div class="flex items-center justify-between max-w-screen-2xl mx-auto px-4 lg:px-8 py-3">
       <!-- Left Side: Logo & Main Navigation -->
       <div class="flex items-center space-x-8">
         <!-- Logo (CZA+) -->
@@ -12,7 +12,7 @@
         </RouterLink>
 
         <!-- Navigation Links -->
-        <div class="hidden md:flex space-x-6">
+        <div class="flex space-x-4">
           <RouterLink
             to="/about"
             class="text-gray-600 hover:text-gray-600 transition-colors text-sm font-medium"
@@ -28,7 +28,14 @@
       <div v-if="isAuthenticated" class="flex items-center space-x-4">
         <!-- User Info with Dropdown -->
         <div class="relative" ref="dropdownRef">
-          <div @click="toggleDropdown" class="flex items-center space-x-2 cursor-pointer group">
+          <button
+            type="button"
+            @click="toggleDropdown"
+            :aria-expanded="isDropdownOpen"
+            aria-label="Conta e opções"
+            class="cza-button cza-button--quiet"
+            @keydown.esc="isDropdownOpen = false"
+          >
             <!-- Profile Picture Placeholder -->
             <img
               v-if="profilePicUrl"
@@ -66,18 +73,18 @@
                 d="M19 9l-7 7-7-7"
               />
             </svg>
-          </div>
+          </button>
 
           <!-- Dropdown Menu -->
           <transition name="dropdown">
             <div
               v-if="isDropdownOpen"
-              class="absolute right-0 mt-2 w-80 bg-white border border-gray-200 shadow-lg z-50"
+              class="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white border border-gray-200 shadow-lg z-50"
             >
               <div class="p-4 space-y-3">
                 <!-- Token Section -->
                 <div>
-                  <label class="block text-xs font-medium text-gray-600 mb-1">
+                  <label for="account-confirmation-token" class="block text-xs font-medium text-gray-600 mb-1">
                     Token de Confirmação
                   </label>
                   <div v-if="isLoadingToken" class="flex items-center justify-center py-3">
@@ -88,6 +95,7 @@
                   <div v-else class="flex items-center space-x-2">
                     <div class="relative flex-1">
                       <input
+                        id="account-confirmation-token"
                         type="text"
                         readonly
                         :value="confirmationToken"
@@ -96,13 +104,16 @@
                           'cursor-pointer': isTokenVisible,
                           'cursor-not-allowed': !isTokenVisible,
                         }"
-                        class="block w-full bg-gray-50 border border-gray-300 py-2 px-3 pr-10 text-sm font-mono select-all"
+                        class="block w-full bg-gray-50 border border-gray-300 py-3 px-3 pr-14 text-sm font-mono select-all"
                         @click="isTokenVisible ? copyToken() : null"
                         :title="isTokenVisible ? 'Clique para copiar' : 'Revelar token primeiro'"
                       />
                       <button
+                        type="button"
+                        :aria-label="isTokenVisible ? 'Ocultar token' : 'Revelar token'"
+                        :aria-pressed="isTokenVisible"
                         @click.stop="toggleTokenVisibility"
-                        class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                        class="cza-button cza-button--quiet absolute right-1 top-1/2 -translate-y-1/2"
                       >
                         <!-- Eye Icon (Visible) -->
                         <svg

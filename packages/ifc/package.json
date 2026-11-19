@@ -1,0 +1,39 @@
+{
+  "name": "@cza/ifc",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./core": "./src/core/index.ts",
+    "./camera": "./src/camera/index.ts",
+    "./plans": "./src/plans/index.ts",
+    "./visibility": "./src/visibility/index.ts",
+    "./capture": "./src/capture/index.ts",
+    "./area": "./src/area/index.ts",
+    "./fragments": "./src/fragments/index.ts",
+    "./vue": "./src/vue/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "check-types": "tsc --noEmit",
+    "test:unit": "vitest run",
+    "verify-consumers": "node scripts/verify-consumers.mjs"
+  },
+  "dependencies": {
+    "@thatopen/components": "2.4.4",
+    "@thatopen/components-front": "2.4.4",
+    "@thatopen/fragments": "2.4.0",
+    "three": "0.160.1",
+    "web-ifc": "0.0.66"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "typescript": "~5.9.0",
+    "vitest": "4.0.15",
+    "vue": "3.5.22"
+  }
+}

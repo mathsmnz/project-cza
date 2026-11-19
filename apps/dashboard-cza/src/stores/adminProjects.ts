@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
-import { fetchProjects, saveProject, deleteProject, fetchProjectFiles } from '@/api/axios.ts'
+import { fetchProjects, saveProject, deleteProject } from '@/api/axios.ts'
 
-import type { Page, ProjectResponse, FileResponse } from '@/types/types.ts'
+import type { Page, ProjectResponse } from '@/types/types.ts'
 
 // ======================
 // Constants & Helpers
@@ -37,7 +37,6 @@ const createEmptyPage = <T>(): Page<T> => JSON.parse(JSON.stringify(EMPTY_PAGE_D
 
 export interface ProjectState {
   projectsPage: Page<ProjectResponse>
-  filesPage: Page<FileResponse> // Stores files for the currently selected project
   loading: boolean
 }
 
@@ -48,13 +47,11 @@ export interface ProjectState {
 export const useProjectStore = defineStore('project', {
   state: (): ProjectState => ({
     projectsPage: createEmptyPage<ProjectResponse>(),
-    filesPage: createEmptyPage<FileResponse>(),
     loading: false,
   }),
 
   getters: {
     hasProjects: (state) => state.projectsPage.content.length > 0,
-    hasFiles: (state) => state.filesPage.content.length > 0,
   },
 
   actions: {
@@ -112,35 +109,6 @@ export const useProjectStore = defineStore('project', {
         console.error(`Failed to delete project ${projectId}:`, error)
         throw error
       }
-    },
-
-    // -------------------------------------------------------------------------
-    // File Management
-    // -------------------------------------------------------------------------
-
-    /**
-     * Fetches files for a specific project.
-     * Useful when opening a "Project Details" or "File Manager" view.
-     */
-    async loadFiles(projectId: string, page = 0, size = 10, sort = 'name,asc'): Promise<void> {
-      this.loading = true
-      try {
-        this.filesPage = await fetchProjectFiles(projectId, page, size, sort)
-      } catch (error) {
-        console.error(`Failed to load files for project ${projectId}:`, error)
-        // Reset files page on error to avoid showing stale data
-        this.filesPage = createEmptyPage<FileResponse>()
-      } finally {
-        this.loading = false
-      }
-    },
-
-    /**
-     * Clears the current files list.
-     * Call this when closing a project modal to clean up state.
-     */
-    clearFiles() {
-      this.filesPage = createEmptyPage<FileResponse>()
     },
   },
 })

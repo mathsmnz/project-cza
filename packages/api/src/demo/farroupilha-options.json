@@ -1,0 +1,641 @@
+{
+  "data": [
+    {
+      "id": "A",
+      "label": "Ampliar Sala/Cozinha",
+      "combos": [
+        {
+          "id": "x3tb0t4j6",
+          "label": "Para a Frente",
+          "associated": "AF",
+          "compat": [
+            "AFI01"
+          ]
+        },
+        {
+          "id": "s1h20elof",
+          "label": "Ampliar sala para frente e cozinha para a lateral.",
+          "associated": "AFI01",
+          "compat": [
+            "AF"
+          ]
+        }
+      ],
+      "tags": null
+    },
+    {
+      "id": "B",
+      "label": "Adicionar Cômodo",
+      "combos": [
+        {
+          "id": "bvh5d1s4t",
+          "label": "Para o Fundo",
+          "associated": "AP",
+          "compat": [
+            "AFI01",
+            "AF",
+            "AFG"
+          ]
+        },
+        {
+          "id": "a4vja2s2t",
+          "label": "Para a Lateral (sem modificação na casa existente)",
+          "associated": "ALP02",
+          "compat": [
+            "ALC01",
+            "AFG",
+            "AF"
+          ]
+        },
+        {
+          "id": "uigayl3cj",
+          "label": "Para a Lateral (com ampliação de um quarto)",
+          "associated": "ALP01",
+          "compat": [
+            "ALC01",
+            "AFG",
+            "AF"
+          ]
+        },
+        {
+          "id": "mqbeut0eu",
+          "label": "Para a Lateral (com ampliação da cozinha e adição de um grande cômodo, com recuo lateral)",
+          "associated": "ALR01",
+          "compat": []
+        },
+        {
+          "id": "0ui2z2j0b",
+          "label": "Para a Lateral (com ampliação da cozinha e adição de um pequeno cômodo, com recuo lateral)",
+          "associated": "ALR02",
+          "compat": []
+        }
+      ],
+      "tags": null
+    },
+    {
+      "id": "C",
+      "label": "Adicionar Garagem",
+      "combos": [
+        {
+          "id": "e9mdpx5jr",
+          "label": "Para a Lateral",
+          "associated": "ALC01",
+          "compat": [
+            "ALP01",
+            "ALP02",
+            "AF"
+          ]
+        },
+        {
+          "id": "yd0dcbaz4",
+          "label": "Para a Frente e Lado",
+          "associated": "AFG",
+          "compat": [
+            "AF",
+            "AP",
+            "ALP01",
+            "ALP02"
+          ]
+        },
+        {
+          "id": "xdjlalmim",
+          "label": "Para a Lateral (com ampliação de um dormitório e adição de um cômodo nos fundos da garagem)",
+          "associated": "ALI01",
+          "compat": [
+            "AF"
+          ]
+        },
+        {
+          "id": "i4wznd3xc",
+          "label": "Para a Lateral (com adição de um cômodo nos fundos da garagem)",
+          "associated": "ALI02",
+          "compat": [
+            "AF"
+          ]
+        }
+      ],
+      "tags": null
+    },
+    {
+      "id": "D",
+      "label": "Ampliação Completa",
+      "combos": [
+        {
+          "id": "313wdz4jw",
+          "label": "Para a Frente e Lateral (com adição de uma garagem)",
+          "associated": "AFIC01",
+          "compat": [
+            "AP",
+            "ALP01",
+            "ALP02"
+          ]
+        },
+        {
+          "id": "3m2o8j6zx",
+          "label": "Para a Frente e Lateral (com adição de uma garagem e lavanderia independente nos fundos da garagem)",
+          "associated": "AFIC02",
+          "compat": [
+            "AP"
+          ]
+        },
+        {
+          "id": "h4i9gpkmq",
+          "label": "Para a Frente e Lateral (com ampliação de um dormitório, adição de uma garagem e adição de um cômodo)",
+          "associated": "AFCC01",
+          "compat": []
+        },
+        {
+          "id": "tyhzyz9rh",
+          "label": "Para a Frente e Lateral (com adição de uma garagem e um cômodo)",
+          "associated": "AFCC02",
+          "compat": []
+        },
+        {
+          "id": "nzeonk67w",
+          "label": "Para a Frente, Lateral e Fundo (com adição de uma garagem e um grande cômodo)",
+          "associated": "AFPI",
+          "compat": []
+        }
+      ],
+      "tags": null
+    }
+  ],
+  "selections": [
+    {
+      "id": "8cbe831d4b3b38b281ed5a57c5e1b3b98dfbcb74f16308a52db47b51f20f9375",
+      "label": "ALC01 - AMPLIAÇÃO LATERAL CENTRAL ",
+      "description": "Ampliação de uma garagem pequena para ao lado, respeitando o alinhamento da casa existente.",
+      "relatedCombos": [
+        "ALC01"
+      ],
+      "relatedGroups": [
+        "C"
+      ],
+      "tags": [
+        "53218027-1a44-4640-907f-db609aeac399",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e"
+      ],
+      "constraints": {
+        "requiresSpaceFront": false,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": true,
+        "minResidentsCount": 4
+      },
+      "cost": 130263.83,
+      "area": 72.11,
+      "hasImage": true,
+      "hasIfc": true
+    },
+    {
+      "id": "d8c656f11568fff93e4896f3f298bf4baf5eb37ffe3b13da236ebc94d1f84c52",
+      "label": "AFIC01 - AMPLIAÇÃO FRONTAL INTEGRADA COMPLETA 01",
+      "description": "Ampliação da sala para a frente, com adição de uma garagem na lateral da casa.",
+      "relatedCombos": [
+        "AFG",
+        "AF",
+        "AFIC01"
+      ],
+      "relatedGroups": [
+        "C",
+        "A",
+        "D"
+      ],
+      "tags": [
+        "53218027-1a44-4640-907f-db609aeac399",
+        "470cdc16-bc1d-41cb-ac14-5a64d884fa69",
+        "ae377827-1a51-4c2f-a97b-90018e43199d",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e",
+        "1ee14fc3-9700-4480-8d35-10445c906bf5"
+      ],
+      "constraints": {
+        "requiresSpaceFront": true,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": true,
+        "minResidentsCount": 4
+      },
+      "cost": 136405.79,
+      "area": 75.51,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "b9ba74f3b7d337fb8661b19f0483fc1c20420cc00c3ae29be056ed0fce9416d7",
+      "label": "ALI02 - AMPLIAÇÃO LATERAL INTEGRADA 02",
+      "description": "Construção de uma garagem para o lado, respeitando o alinhamento frontal da casa, e adição de um cômodo no fundo da garagem",
+      "relatedCombos": [
+        "ALP02",
+        "ALI02"
+      ],
+      "relatedGroups": [
+        "C",
+        "B"
+      ],
+      "tags": [
+        "53218027-1a44-4640-907f-db609aeac399",
+        "9bafacf5-debc-4300-bf3d-00774c69fdd0",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e"
+      ],
+      "constraints": {
+        "requiresSpaceFront": false,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": true,
+        "minResidentsCount": 4
+      },
+      "cost": 123706.38,
+      "area": 68.48,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "84810bfea2375dab1b1c8417b8eed248488f55b002f091f4d4ef37dffca3b307",
+      "label": "AP - AMPLIAÇÃO POSTERIOR",
+      "description": "Construção de um cômodo no fundo do terreno",
+      "relatedCombos": [
+        "AP"
+      ],
+      "relatedGroups": [
+        "B"
+      ],
+      "tags": [
+        "9bafacf5-debc-4300-bf3d-00774c69fdd0"
+      ],
+      "constraints": {
+        "requiresSpaceFront": false,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": true,
+        "requiresVehicle": false,
+        "minResidentsCount": 4
+      },
+      "cost": 126434.14,
+      "area": 69.99,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "886ca71ced9c4e2d234a6c143d60b871e97de0fcdf88801eb247e30f186ef2a1",
+      "label": "AFG - AMPLIAÇÃO FRONTAL GARAGEM",
+      "description": "Ampliação de uma garagem pequena para o lado, transpondo o alinhamento da casa existente.",
+      "relatedCombos": [
+        "AFG"
+      ],
+      "relatedGroups": [
+        "C"
+      ],
+      "tags": [
+        "53218027-1a44-4640-907f-db609aeac399",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e",
+        "1ee14fc3-9700-4480-8d35-10445c906bf5"
+      ],
+      "constraints": {
+        "requiresSpaceFront": true,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": false,
+        "minResidentsCount": 4
+      },
+      "cost": 116444.41,
+      "area": 64.46,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "74e5c62412041b736e5755514318af5e2d8bdab8f84d38ba86af40b3f7f6c291",
+      "label": "ALP02 - AMPLIAÇÃO LATERAL POSTERIOR 02",
+      "description": "Ampliação de um pequeno cômodo para o lado, sem gerar alteração na casa existente.",
+      "relatedCombos": [
+        "ALP02"
+      ],
+      "relatedGroups": [
+        "B"
+      ],
+      "tags": [
+        "9bafacf5-debc-4300-bf3d-00774c69fdd0"
+      ],
+      "constraints": {
+        "requiresSpaceFront": false,
+        "requiresSpaceSide": false,
+        "requiresSpaceBack": true,
+        "requiresVehicle": false,
+        "minResidentsCount": 4
+      },
+      "cost": 103257.25,
+      "area": 57.16,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "c89fa76ce653deb45c9f2c1c3ddc9561b50ef2d2426f4fae792c2e0151609029",
+      "label": "ALR01 - AMPLIAÇÃO LATERAL COM RECUO 01",
+      "description": "Ampliação da cozinha para a lateral, respeitando o alinhamento frontal da casa, com adição de um cômodo para os fundos ao lado do dormitório.",
+      "relatedCombos": [
+        "ALR01"
+      ],
+      "relatedGroups": [
+        "B"
+      ],
+      "tags": [
+        "9bafacf5-debc-4300-bf3d-00774c69fdd0",
+        "470cdc16-bc1d-41cb-ac14-5a64d884fa69",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e"
+      ],
+      "constraints": {
+        "requiresSpaceFront": false,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": false,
+        "minResidentsCount": 4
+      },
+      "cost": 105117.91,
+      "area": 58.19,
+      "hasImage": true,
+      "hasIfc": false
+    },
+    {
+      "id": "e96b4d4bd5f0fc117d4c12daa5b641e16d4d0f4a3a6a829157977f1c8f3e926d",
+      "label": "ALR02 - AMPLIAÇÃO LATERAL COM RECUO 02",
+      "description": "Ampliação da cozinha para a lateral com adição de um pequeno cômodo",
+      "relatedCombos": [
+        "ALR02"
+      ],
+      "relatedGroups": [
+        "B"
+      ],
+      "tags": [
+        "470cdc16-bc1d-41cb-ac14-5a64d884fa69",
+        "ae377827-1a51-4c2f-a97b-90018e43199d",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e"
+      ],
+      "constraints": {
+        "requiresSpaceFront": false,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": false,
+        "minResidentsCount": 4
+      },
+      "cost": 97386.26,
+      "area": 53.91,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "c1f34c2baec4427f48b756dceed688f38ef7c8fb0d3950e79bb88ff96ce9b306",
+      "label": "AFCC01 - AMPLIAÇÃO FRONTAL/CENTRAL COMPLETA 01",
+      "description": "Ampliação da casa para a frente, com ampliação de um dormitório, adição de uma gagagem na lateral, e adição de um cômodo nos fundos da garagem",
+      "relatedCombos": [
+        "AF",
+        "ALP01",
+        "ALC01",
+        "AFCC01"
+      ],
+      "relatedGroups": [
+        "A",
+        "C",
+        "B",
+        "D"
+      ],
+      "tags": [
+        "53218027-1a44-4640-907f-db609aeac399",
+        "9bafacf5-debc-4300-bf3d-00774c69fdd0",
+        "470cdc16-bc1d-41cb-ac14-5a64d884fa69",
+        "cdf1f06e-bab3-45ef-81c4-d9a23106b6d4",
+        "ae377827-1a51-4c2f-a97b-90018e43199d",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e",
+        "1ee14fc3-9700-4480-8d35-10445c906bf5"
+      ],
+      "constraints": {
+        "requiresSpaceFront": true,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": true,
+        "minResidentsCount": 4
+      },
+      "cost": 159763.32,
+      "area": 88.44,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "2150c0ccde3cc445ba742a365fe0f5b71c8d1e245a73d26285e9366da8e2db18",
+      "label": "AFCC02 - AMPLIAÇÃO FRONTAL/CENTRAL COMPLETA 02",
+      "description": "Ampliação frontal da casa, com adição de uma garagem na lateral e um cômodo nos fundos da garagem",
+      "relatedCombos": [
+        "AF",
+        "AFG",
+        "ALP02",
+        "AFCC02"
+      ],
+      "relatedGroups": [
+        "A",
+        "C",
+        "B",
+        "D"
+      ],
+      "tags": [
+        "53218027-1a44-4640-907f-db609aeac399",
+        "9bafacf5-debc-4300-bf3d-00774c69fdd0",
+        "470cdc16-bc1d-41cb-ac14-5a64d884fa69",
+        "ae377827-1a51-4c2f-a97b-90018e43199d",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e",
+        "1ee14fc3-9700-4480-8d35-10445c906bf5"
+      ],
+      "constraints": {
+        "requiresSpaceFront": true,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": true,
+        "minResidentsCount": 4
+      },
+      "cost": 159763.32,
+      "area": 88.44,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "7d0e869a646a7d6d83b8fc390ef62c394ebe01763e84982740b7f095bebd57c8",
+      "label": "AFPI - AMPLIAÇÃO FRONTAL/POSTERIOR INTEGRADA",
+      "description": "Ampliação frontal da casa, com adição de uma garagem na lateral e um grande cômodo nos fundos da garagem que se extende até o limite traseiro do terreno",
+      "relatedCombos": [
+        "AF",
+        "AP",
+        "AFG",
+        "AFPI"
+      ],
+      "relatedGroups": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "tags": [
+        "53218027-1a44-4640-907f-db609aeac399",
+        "9bafacf5-debc-4300-bf3d-00774c69fdd0",
+        "470cdc16-bc1d-41cb-ac14-5a64d884fa69",
+        "ae377827-1a51-4c2f-a97b-90018e43199d",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e",
+        "1ee14fc3-9700-4480-8d35-10445c906bf5"
+      ],
+      "constraints": {
+        "requiresSpaceFront": true,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": true,
+        "requiresVehicle": true,
+        "minResidentsCount": 4
+      },
+      "cost": 183265.37,
+      "area": 101.45,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "b8529442b5034e7a611886d188cae632e4da3fc3b00976129f564ffa5240d2d6",
+      "label": "ALP01 - AMPLIAÇÃO LATERAL POSTERIOR 01",
+      "description": "Ampliação de um pequeno cômodo para o lado, com alteração na casa existente ao ampliar um dos quartos.",
+      "relatedCombos": [
+        "ALP01"
+      ],
+      "relatedGroups": [
+        "B"
+      ],
+      "tags": [
+        "9bafacf5-debc-4300-bf3d-00774c69fdd0",
+        "cdf1f06e-bab3-45ef-81c4-d9a23106b6d4",
+        "ae377827-1a51-4c2f-a97b-90018e43199d"
+      ],
+      "constraints": {
+        "requiresSpaceFront": false,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": false,
+        "minResidentsCount": 4
+      },
+      "cost": 103257.25,
+      "area": 57.16,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "3fb6c15ebfcf82ce7338750549845f8f7267c81c051287f7d7927e64026fb563",
+      "label": "ALI01 - AMPLIAÇÃO LATERAL INTEGRADA 01",
+      "description": "Ampliação de um pequeno cômodo e garagem para o lado, com alteração na casa existente ao ampliar um dos quartos.",
+      "relatedCombos": [
+        "ALP01",
+        "ALI01"
+      ],
+      "relatedGroups": [
+        "C",
+        "B"
+      ],
+      "tags": [
+        "53218027-1a44-4640-907f-db609aeac399",
+        "9bafacf5-debc-4300-bf3d-00774c69fdd0",
+        "cdf1f06e-bab3-45ef-81c4-d9a23106b6d4",
+        "ae377827-1a51-4c2f-a97b-90018e43199d",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e"
+      ],
+      "constraints": {
+        "requiresSpaceFront": false,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": false,
+        "minResidentsCount": 4
+      },
+      "cost": 123706.38,
+      "area": 68.48,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "645d58f6953ae0f45c431f97cb68a5ad9253ab114f345e6e4cdabf76c4b5901d",
+      "label": "AFIC02 - AMPLIAÇÃO FRONTAL INTEGRADA COMPLETA 02",
+      "description": "",
+      "relatedCombos": [
+        "AF",
+        "ALC01",
+        "AFIC02"
+      ],
+      "relatedGroups": [
+        "A",
+        "C",
+        "D"
+      ],
+      "tags": [
+        "53218027-1a44-4640-907f-db609aeac399",
+        "470cdc16-bc1d-41cb-ac14-5a64d884fa69",
+        "ae377827-1a51-4c2f-a97b-90018e43199d",
+        "9e7b7e30-d2c7-4feb-8286-9a1acd652b91",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e",
+        "1ee14fc3-9700-4480-8d35-10445c906bf5"
+      ],
+      "constraints": {
+        "requiresSpaceFront": true,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": false,
+        "minResidentsCount": 4
+      },
+      "cost": 139711.62,
+      "area": 77.34,
+      "hasImage": false,
+      "hasIfc": false
+    },
+    {
+      "id": "7be969fb4361662f00205d5b45211ad348b6684f18468cdc3d3ee0e90a4886a1",
+      "label": "AFI01 - AMPLIAÇÃO FRONTAL INTEGRADA 01",
+      "description": "Ampliação de cozinha e sala para a frente, juntamente com um cômodo para a lateral. ",
+      "relatedCombos": [
+        "AFI01"
+      ],
+      "relatedGroups": [
+        "A"
+      ],
+      "tags": [
+        "53218027-1a44-4640-907f-db609aeac399",
+        "470cdc16-bc1d-41cb-ac14-5a64d884fa69",
+        "ae377827-1a51-4c2f-a97b-90018e43199d",
+        "2a80aabc-83ed-48c0-868b-1e4e4628dd5e",
+        "1ee14fc3-9700-4480-8d35-10445c906bf5"
+      ],
+      "constraints": {
+        "requiresSpaceFront": true,
+        "requiresSpaceSide": true,
+        "requiresSpaceBack": false,
+        "requiresVehicle": false,
+        "minResidentsCount": 4
+      },
+      "cost": 120310.24,
+      "area": 66.6,
+      "hasImage": true,
+      "hasIfc": true
+    },
+    {
+      "id": "9b31d4edf386cb24248c71da624c02f71e3565d3a3c4e565f921fb851d5b58bc",
+      "label": "AF - AMPLIAÇÃO FRONTAL",
+      "description": "Ampliar sala e cozinha para a frente.",
+      "relatedCombos": [
+        "AF"
+      ],
+      "relatedGroups": [
+        "A"
+      ],
+      "tags": [
+        "470cdc16-bc1d-41cb-ac14-5a64d884fa69",
+        "ae377827-1a51-4c2f-a97b-90018e43199d",
+        "1ee14fc3-9700-4480-8d35-10445c906bf5"
+      ],
+      "constraints": {
+        "requiresSpaceFront": true,
+        "requiresSpaceSide": false,
+        "requiresSpaceBack": false,
+        "requiresVehicle": false,
+        "minResidentsCount": 4
+      },
+      "cost": 130263.83,
+      "area": 72.11,
+      "hasImage": true,
+      "hasIfc": true
+    }
+  ]
+}

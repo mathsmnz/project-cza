@@ -1,6 +1,34 @@
 import { defineStore } from 'pinia'
+import type { ApiErrorResponse } from '@/types/types'
 
 export type ToastMode = 'success' | 'error' | 'alert'
+
+export function parseApiError(error: unknown, fallback = 'Ocorreu um erro inesperado.'): string {
+  if (!error) return fallback
+
+  const maybeAxios = error as { response?: { data?: ApiErrorResponse | string } }
+  const data = maybeAxios?.response?.data
+
+  if (data && typeof data === 'object') {
+    if (data.fieldErrors && Array.isArray(data.fieldErrors) && data.fieldErrors.length > 0) {
+      const fieldMessages = data.fieldErrors
+        .map((fe) => (fe.field ? `${fe.field}: ${fe.message}` : fe.message))
+        .join('; ')
+      return data.message ? `${data.message} (${fieldMessages})` : fieldMessages
+    }
+    if (data.message) {
+      return data.message
+    }
+  } else if (typeof data === 'string' && data.trim()) {
+    return data
+  }
+
+  if (error instanceof Error && error.message) {
+    return error.message
+  }
+
+  return fallback
+}
 
 export interface ToastItem {
   id: string
@@ -27,13 +55,17 @@ export const useToastStore = defineStore('toast', {
   },
 
   actions: {
-
     addToast(message: string, mode: ToastMode = 'success', duration: number = 3000) {
       const id = Date.now().toString() + Math.random().toString()
       const newItem: ToastItem = { id, message, mode, duration }
 
       this.queue.push(newItem)
       this.processQueue()
+    },
+
+    addApiError(error: unknown, fallback = 'Ocorreu um erro inesperado.', duration: number = 4000) {
+      const message = parseApiError(error, fallback)
+      this.addToast(message, 'error', duration)
     },
 
     processQueue() {
@@ -61,7 +93,6 @@ export const useToastStore = defineStore('toast', {
         this.processQueue()
       }, 100)
     },
-
 
     dismissCurrent() {
       this.isVisible = false

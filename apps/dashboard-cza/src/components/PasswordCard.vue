@@ -1,9 +1,15 @@
 <script setup lang="ts">
+import { UiButton, UiField, UiFeedback } from '@cza/ui'
+
 import { useRoute, useRouter } from 'vue-router'
 import { onMounted, ref } from 'vue'
 import { fetchRecoveryToken, resetPassword } from '@/api/axios.ts'
 import type { PasswordResetRequest, TokenValidationResponse } from '@/types/types.ts'
 import { useToastStore } from '@/stores/toast.ts'
+import { getSingleQueryValue } from '@/util/security'
+import { extractApiError } from '@/util/apiError'
+
+const props = defineProps<{ token?: string }>()
 
 const route = useRoute()
 const router = useRouter()
@@ -16,13 +22,14 @@ const successMessage = ref<string | null>(null)
 const passwordMismatch = ref(false)
 
 const formData = ref({
-  token: '',
+  token: props.token || '',
   email: '',
   password: '',
   confirmPassword: '',
 })
 
 const handleResetPassword = async (token: string) => {
+  if (isLoading.value) return
   error.value = null
   successMessage.value = null
   passwordMismatch.value = false
@@ -30,6 +37,12 @@ const handleResetPassword = async (token: string) => {
   if (formData.value.password !== formData.value.confirmPassword) {
     passwordMismatch.value = true
     error.value = 'As senhas não coincidem.'
+    return
+  }
+
+  const encoder = new TextEncoder()
+  if (encoder.encode(formData.value.password).length > 72) {
+    error.value = 'A senha excede o limite máximo de 72 bytes.'
     return
   }
 
@@ -47,9 +60,9 @@ const handleResetPassword = async (token: string) => {
     // Delay navigation a bit for UX
     setTimeout(() => router.push('/login'), 2000)
   } catch (err: any) {
-    console.error(err)
-    error.value = 'Falha ao redefinir senha. O link pode estar expirado ou inválido.'
-    toastStore.addToast('Falha ao redefinir senha. O link pode estar expirado ou inválido.', 'error')
+    const parsed = extractApiError(err, 'Falha ao redefinir senha. O link pode estar expirado ou inválido.')
+    error.value = parsed.message
+    toastStore.addToast(parsed.message, 'error')
   } finally {
     isLoading.value = false
   }
@@ -58,11 +71,15 @@ const handleResetPassword = async (token: string) => {
 onMounted(async () => {
   isLoading.value = true
   try {
-    const token = (route.query.token as string) || ''
+    const token = props.token || getSingleQueryValue(route.query.token)
     if (!token) {
       error.value = 'Token ausente no link de recuperação.'
       toastStore.addToast('Token ausente no link de recuperação.', 'error')
       return
+    }
+
+    if (route.query.token) {
+      await router.replace({ query: { ...route.query, token: undefined } })
     }
 
     const response: TokenValidationResponse = await fetchRecoveryToken(token)
@@ -76,9 +93,9 @@ onMounted(async () => {
     formData.value.token = token
     formData.value.email = response.recovery.email
   } catch (err) {
-    console.error(err)
-    error.value = 'Erro ao validar o token. Tente novamente mais tarde.'
-    toastStore.addToast('Erro ao validar o token. Tente novamente mais tarde.', 'error')
+    const parsed = extractApiError(err, 'Erro ao validar o token. Tente novamente mais tarde.')
+    error.value = parsed.message
+    toastStore.addToast(parsed.message, 'error')
   } finally {
     isLoading.value = false
   }
@@ -86,15 +103,18 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex items-center justify-center min-h-screen bg-gray-100 p-4 font-montserrat">
-    <div class="bg-white w-full max-w-md outline-2 shadow-md overflow-hidden">
+  <div class="cza-auth-page">
+    <div class="cza-auth-card">
       <div class="p-6 border-b border-gray-200 text-center">
-        <h1 class="text-2xl font-bold text-gray-800">Redefinir Senha</h1>
+        <h1 class="text-2xl font-semibold text-gray-800">Redefinir Senha</h1>
         <p v-if="formData.email" class="mt-1 text-sm text-gray-600">
-          Olá, <span class="font-semibold">{{ formData.email }}</span> — escolha sua nova senha abaixo.
+          Olá, <span class="font-semibold">{{ formData.email }}</span> — escolha sua nova senha
+          abaixo.
         </p>
-        <p v-else-if="isLoading" class="mt-1 text-sm text-gray-500">Verificando link de recuperação...</p>
-        <p v-else-if="error" class="mt-1 text-sm text-red-600">{{ error }}</p>
+        <p v-else-if="isLoading" class="mt-1 text-sm text-gray-500">
+          Verificando link de recuperação...
+        </p>
+        <p role="alert" v-else-if="error" class="mt-1 text-sm text-red-600">{{ error }}</p>
       </div>
 
       <!-- Success message -->
@@ -123,69 +143,69 @@ onMounted(async () => {
 
         <!-- Email (readonly) -->
         <div>
-          <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
-          <input
-            id="email"
-            type="email"
-            :value="formData.email"
-            readonly
-            class="block w-full border-gray-300 border py-2 px-3 bg-gray-100 sm:text-sm cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-black"
-          />
+          <UiField v-slot="field" label="Email"
+            ><input
+              :id="field.id"
+              class="cza-control"
+              :aria-describedby="field.describedBy"
+              type="email"
+              :value="formData.email"
+              readonly
+          /></UiField>
         </div>
 
         <!-- Nova senha -->
         <div>
-          <label for="new-password" class="block text-sm font-medium text-gray-700 mb-1">
-            Nova senha
-          </label>
-          <input
-            id="new-password"
-            type="password"
-            name="new-password"
-            autocomplete="new-password"
-            v-model="formData.password"
-            required
-            minlength="8"
-            class="block w-full border-gray-300 border py-2 px-3 focus:outline-none focus:ring-2 focus:ring-black sm:text-sm"
-            placeholder="Mínimo 8 caracteres"
-          />
-          <p class="mt-1 text-xs text-gray-500">
-            A senha deve conter no mínimo 8 caracteres.
-          </p>
+          <UiField v-slot="field" label="Nova senha" required
+            ><input
+              :id="field.id"
+              class="cza-control"
+              :aria-describedby="field.describedBy"
+              type="password"
+              name="new-password"
+              autocomplete="new-password"
+              v-model="formData.password"
+              required
+              minlength="8"
+              placeholder="Mínimo 8 caracteres"
+          /></UiField>
+          <p class="mt-1 text-xs text-gray-500">A senha deve conter no mínimo 8 caracteres.</p>
         </div>
 
         <!-- Confirmar senha -->
         <div>
-          <label for="confirm-password" class="block text-sm font-medium text-gray-700 mb-1">
-            Confirmar nova senha
-          </label>
-          <input
-            id="confirm-password"
-            type="password"
-            name="confirm-password"
-            autocomplete="new-password"
-            v-model="formData.confirmPassword"
-            required
-            :class="[
-              'block w-full border py-2 px-3 focus:outline-none focus:ring-2 focus:ring-black sm:text-sm',
-              passwordMismatch ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300'
-            ]"
-            placeholder="Repita a nova senha"
-          />
-          <p v-if="passwordMismatch" class="text-xs text-red-500 mt-1">
-            As senhas não coincidem.
-          </p>
+          <UiField v-slot="field" label="Confirmar nova senha" required
+            ><input
+              :id="field.id"
+              class="cza-control"
+              :aria-describedby="field.describedBy"
+              type="password"
+              name="confirm-password"
+              autocomplete="new-password"
+              v-model="formData.confirmPassword"
+              required
+              :class="[
+                'block w-full border py-2 px-3 focus:outline-none focus:ring-2 focus:ring-black sm:text-sm',
+                passwordMismatch
+                  ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
+                  : 'border-gray-300',
+              ]"
+              placeholder="Repita a nova senha"
+          /></UiField>
+          <p v-if="passwordMismatch" class="text-xs text-red-500 mt-1">As senhas não coincidem.</p>
         </div>
 
         <!-- Submit button -->
         <div class="pt-2">
-          <button
+          <UiButton
+            variant="primary"
             type="submit"
+            :busy="isLoading"
             :disabled="isLoading"
-            class="w-full bg-black hover:bg-gray-900 text-white font-semibold py-2 transition duration-200"
+            class="w-full"
           >
             <span>{{ isLoading ? 'Salvando...' : 'Redefinir senha' }}</span>
-          </button>
+          </UiButton>
         </div>
       </form>
     </div>
@@ -195,6 +215,8 @@ onMounted(async () => {
 <style scoped>
 /* Optional: refine background & transitions */
 input {
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 </style>

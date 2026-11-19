@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { DEMO_MODE } from '@cza/api/demo-mode'
 import { createTelemetry } from '@/api/axios.ts'
 import { useProjectsStore } from '@/stores/projects'
 import { useRecommendationStore } from '@/stores/recommendation'
@@ -53,13 +54,13 @@ export const useTelemetryStore = defineStore('telemetry', {
 
   actions: {
     initSession(): void {
-      const storedUserId = sessionStorage.getItem('telemetry_anon_id')
+      const storedUserId = DEMO_MODE ? this.userId : sessionStorage.getItem('telemetry_anon_id')
       if (storedUserId) {
         this.userId = storedUserId
       } else {
         const newId = crypto.randomUUID()
         this.userId = newId
-        sessionStorage.setItem('telemetry_anon_id', newId)
+        if (!DEMO_MODE) sessionStorage.setItem('telemetry_anon_id', newId)
       }
 
       this.sessionId = crypto.randomUUID()

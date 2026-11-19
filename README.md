@@ -26,6 +26,15 @@ pnpm install
 
 ## Variáveis de ambiente
 
+### Modo demonstração
+
+Execute `pnpm dev:demo` ou gere os três apps com `pnpm build:demo`.
+Também é possível definir `VITE_DEMO_MODE=true` no ambiente do Vite antes de
+iniciar ou compilar o app. Os dados vêm de
+[`packages/api/src/demo/seed.json`](packages/api/src/demo/seed.json); alterações e
+uploads ficam apenas na memória da página e são apagados ao recarregar.
+Cada app/aba mantém sua própria cópia. Veja [configuração e detalhes](packages/api/DEMO.md).
+
 Cada app que chama a API espera:
 
 | Variável | Descrição |
@@ -121,3 +130,9 @@ Rotas protegidas usam `meta: { requiresAuth: true }` e um guard global `beforeEa
 ## Licença
 
 Privado. Ver configurações do repositório.
+
+## Shared UI
+
+Reusable Vue components and design tokens live in [`packages/ui`](packages/ui/README.md), published within the workspace as `@cza/ui`. All three apps consume the package on eligible screens. Import components from `@cza/ui` and opt in to styling with `@cza/ui/styles.css`; keep application stores, APIs, routes, and business workflows in their apps. Both EditorView screens remain excluded.
+
+Track rollout and screen exclusions in [DESIGN_UNIFICATION.md](DESIGN_UNIFICATION.md).

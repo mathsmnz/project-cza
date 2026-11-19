@@ -1,0 +1,203 @@
+import axios from "axios";
+import seed from '../src/demo/seed.json';
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createDemoAdapter } from "../src/demo/adapter";
+import {
+  createProject,
+  fetchProjects,
+  updateProjectBaseModel,
+  deleteProject,
+} from "../src/projects";
+import {
+  fetchProjectSelections,
+  setProjectSelections,
+} from "../src/selections";
+import { uploadProjectFile, downloadProjectFile } from "../src/files";
+import {
+  inviteUser,
+  completeRegistration,
+  revokeInvitation,
+} from "../src/invitations";
+import { updateUser } from "../src/users";
+
+const client = () => axios.create({ adapter: createDemoAdapter() });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
+
+describe("in-memory demo backend", () => {
+  it("persists project and editor saves until a fresh page database is created", async () => {
+    const api = client();
+    const project = await createProject(api, {
+      name: "New house",
+      description: "Demo",
+      userIds: ["demo-admin"],
+    });
+    await updateProjectBaseModel(api, project.id, { baseArea: 90 });
+    await setProjectSelections(api, project.id, {
+      id: null,
+      label: "Edited",
+      groups: [],
+      selections: [],
+    });
+    expect(
+      (await fetchProjects(api)).content.find((p) => p.id === project.id)
+        ?.baseArea,
+    ).toBe(90);
+    const schema = await fetchProjectSelections(api, project.id);
+    expect(schema?.label).toBe("Edited");
+    schema!.label = "Unsaved mutation";
+    expect((await fetchProjectSelections(api, project.id))?.label).toBe(
+      "Edited",
+    );
+    expect(
+      (await fetchProjects(client())).content.some((p) => p.id === project.id),
+    ).toBe(false);
+    await deleteProject(api, project.id, "DEMO");
+    expect((await fetchProjects(api)).totalElements).toBe(1);
+  });
+
+  it("round-trips binary uploads without network or persistence", async () => {
+    const api = client();
+    const file = new File([new Uint8Array([0, 255, 42])], "uploaded.ifc", {
+      type: "application/octet-stream",
+    });
+    await uploadProjectFile(api, file, "demo-house");
+    expect(
+      new Uint8Array(
+        await (
+          await downloadProjectFile(api, "demo-house", "uploaded.ifc")
+        ).arrayBuffer(),
+      ),
+    ).toEqual(new Uint8Array([0, 255, 42]));
+    await expect(
+      client().get("/api/files/v1/demo-house/uploaded.ifc"),
+    ).rejects.toMatchObject({ response: { status: 404 } });
+  });
+
+  it("supports dashboard invitations, users, pagination and local recovery", async () => {
+    const api = client();
+    const invitation = await inviteUser(api, {
+      email: "new@example.com",
+      role: "EDITOR",
+      projectIds: ["demo-house"],
+    });
+    const token = new URL(invitation.registrationLink).searchParams.get(
+      "token",
+    )!;
+    const user = await completeRegistration(api, token, {
+      username: "new",
+      name: "New",
+      lastName: "User",
+      password: "demo",
+    });
+    expect(
+      (await api.get(`/api/users/v1/${user.id}/projects`)).data,
+    ).toHaveLength(1);
+    expect((await updateUser(api, { ...user, role: "ADMIN" })).role).toBe(
+      "ADMIN",
+    );
+    expect(
+      (await api.get("/api/users/v1/", { params: { size: 1, page: 1 } })).data,
+    ).toMatchObject({ totalElements: 7, numberOfElements: 1, number: 1 });
+    await revokeInvitation(api, token);
+    expect(
+      (
+        await api.get("/api/users/v1/registration/invitations/invite", {
+          params: { token },
+        })
+      ).data.status,
+    ).toBe("REVOKED");
+    const recovery = (
+      await api.post("/api/recovery/v1/request", { email: user.email })
+    ).data;
+    await api.post("/api/recovery/v1/reset", {
+      token: recovery.token,
+      password: "new",
+    });
+    expect(
+      (
+        await api.get("/api/recovery/v1/validate", {
+          params: { token: recovery.token },
+        })
+      ).data,
+    ).toBe(false);
+  });
+
+  it("keeps tags, telemetry and statistics in memory and rejects unknown routes", async () => {
+    const api = client();
+    const tag = (
+      await api.post("/api/tags", {
+        name: "Local",
+        category: "FUNCTIONAL",
+        scope: "PROJECT_SPECIFIC",
+        projectId: "demo-house",
+      })
+    ).data;
+    expect((await api.get("/api/tags/all/demo-house")).data).toHaveLength(seed.tags.length + 1);
+    await api.delete(`/api/tags/${tag.id}`);
+    expect((await api.get("/api/tags/all/demo-house")).data).toHaveLength(seed.tags.length);
+    await api.post("/api/telemetry/v1", {
+      userId: "demo-admin",
+      sessionId: "session",
+    });
+    expect(
+      (await api.get("/api/telemetry/v1/user/demo-admin")).data,
+    ).toHaveLength(1);
+    expect((await api.get("/api/stats/v1/platform")).data).toMatchObject({
+      projectCount: 1,
+      userCount: 6,
+    });
+    await expect(
+      api.get("https://real-backend.invalid/not-supported"),
+    ).rejects.toMatchObject({ response: { status: 501 } });
+  });
+
+  it("uses the same demo database for auth and resource clients without cross-tab state", async () => {
+    vi.stubEnv("VITE_DEMO_MODE", "true");
+    const storage = {
+      getItem: vi.fn(() => {
+        throw new Error("Storage accessed");
+      }),
+      setItem: vi.fn(),
+    };
+    const channel = vi.fn(() => {
+      throw new Error("Broadcast accessed");
+    });
+    vi.stubGlobal("localStorage", storage);
+    vi.stubGlobal("BroadcastChannel", channel);
+    const { createApiClient, createHttpClient } = await import("../src/client");
+    const authApi = createHttpClient("https://real-backend.invalid");
+    const auth = {
+      accessToken: null,
+      user: null,
+      setAccessToken: vi.fn(),
+      setUser: vi.fn(),
+      logout: vi.fn(),
+      refresh: async () =>
+        (await authApi.post("/api/auth/v1/refresh")).data.accessToken,
+    };
+    const resource = createApiClient(
+      "https://real-backend.invalid",
+      () => auth,
+    );
+    expect(await resource.synchronizedTokenRefresh()).toContain(".demo");
+    await resource.api.post("/api/auth/v1/logout");
+    await expect(authApi.post("/api/auth/v1/refresh")).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+    expect(storage.getItem).not.toHaveBeenCalled();
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(channel).not.toHaveBeenCalled();
+  });
+
+  it("keeps the normal HTTP adapter when demo mode is disabled", async () => {
+    vi.stubEnv("VITE_DEMO_MODE", "false");
+    const { createHttpClient } = await import("../src/client");
+    expect(
+      createHttpClient("https://backend.invalid").defaults.adapter,
+    ).toEqual(axios.defaults.adapter);
+  });
+});

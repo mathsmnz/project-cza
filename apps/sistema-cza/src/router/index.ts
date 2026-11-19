@@ -7,6 +7,7 @@ import PreflightView from '@/views/PreflightView.vue'
 import OptionsView from '@/views/OptionsView.vue'
 import ValidationView from '@/views/ValidationView.vue'
 import EditorView from '@/views/EditorView.vue'
+import KbrsFilterView from '@/views/KbrsFilterView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -15,6 +16,7 @@ const router = createRouter({
     { path: '/about', name: 'about', component: AboutView },
     { path: '/login', name: 'login', component: LoginView },
     { path: '/preflight', name: 'preflight', component: PreflightView, meta: { requiresAuth: true }, },
+    { path: '/kbrs-filter', name: 'kbrs-filter', component: KbrsFilterView, meta: { requiresAuth: true } },
     { path: '/options', name: 'options', component: OptionsView, meta: { requiresAuth: true } },
     { path: '/validation', name: 'validation', component: ValidationView, meta: { requiresAuth: true } },
     { path: '/editor', name: 'editor', component: EditorView, meta: { requiresAuth: true } },

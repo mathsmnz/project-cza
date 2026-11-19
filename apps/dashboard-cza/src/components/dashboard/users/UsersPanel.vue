@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { UiTabs, UiFeedback } from '@cza/ui'
 import { ref, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useAdminUserStore } from '@/stores/adminUser.ts' // Adjust path if needed
@@ -35,6 +36,13 @@ const showUserEditor = ref<boolean>(false)
 const showUserDeletion = ref<boolean>(false)
 const userToEdit = ref<UserResponse | null>(null)
 const activeTab = ref('All Users')
+const dialogBusy = ref(false)
+const dialogError = ref('')
+const tabs = [
+  { value: 'All Users', label: 'Usuários' },
+  { value: 'Invites', label: 'Convites' },
+  { value: 'Recovery Requests', label: 'Recuperação de senha' },
+]
 
 const pageConfig = {
   page: 0,
@@ -47,6 +55,7 @@ const pageConfig = {
 // ======================
 
 const editCurrentUser = (user: UserResponse): void => {
+  dialogError.value = ''
   userToEdit.value = user
   showUserEditor.value = true
 }
@@ -57,34 +66,38 @@ const openUserDeletion = (userToDelete: UserResponse): void => {
       toastStore.addToast('You can’t delete your own account.', 'error')
       return
     }
+    dialogError.value = ''
     userToEdit.value = userToDelete
     showUserDeletion.value = true
   }
 }
 
 const attemptUserDeletion = async (confirmationCode: string): Promise<void> => {
-  if (!userToEdit.value) {
+  if (dialogBusy.value || !userToEdit.value) {
     return
   }
 
+  dialogBusy.value = true
+  dialogError.value = ''
   try {
     const username = userToEdit.value.username
 
-    console.log('Attempting to deletion...')
-    console.log(userToEdit.value)
-    console.log(confirmationCode)
     await adminUserStore.removeUser(userToEdit.value.id, confirmationCode)
 
     closeModal()
 
     toastStore.addToast(`Usuário ${username} apagado com sucesso.`, 'success')
   } catch (error) {
+    dialogError.value =
+      error instanceof Error ? error.message : 'Não foi possível apagar o usuário.'
     if (error instanceof Error) {
       toastStore.addToast(error.message, 'error')
     } else {
       toastStore.addToast('Erro inesperado.', 'error')
     }
     console.error(error)
+  } finally {
+    dialogBusy.value = false
   }
 }
 
@@ -95,14 +108,20 @@ const closeModal = (): void => {
 }
 
 const saveUser = async (updatedUser: UserResponse): Promise<void> => {
+  if (dialogBusy.value) return
+  dialogBusy.value = true
+  dialogError.value = ''
   try {
     await adminUserStore.saveUser(updatedUser, pageConfig.page, pageConfig.size)
     showUserEditor.value = false
     userToEdit.value = null
     toastStore.addToast('Usuário salvo com sucesso.', 'success')
   } catch (error) {
+    dialogError.value = 'Não foi possível salvar o usuário. Tente novamente.'
     console.error(error)
     toastStore.addToast('Falha ao salvar usuário.', 'error')
+  } finally {
+    dialogBusy.value = false
   }
 }
 
@@ -171,7 +190,6 @@ const createRecoveryRequest = async (
 ): Promise<void> => {
   try {
     const token = await adminUserStore.requestRecovery(request)
-    console.log('Recovery Token:', token)
     toastStore.addToast('Recuperação solicitada com sucesso.', 'success')
     onSuccess(token)
   } catch (error) {
@@ -187,57 +205,23 @@ const createRecoveryRequest = async (
 onMounted(async () => {
   // Load all data on mount
   await adminUserStore.loadAll(pageConfig.page, pageConfig.size, pageConfig.sort)
-
-  console.log('Users:', usersInfoPage.value.content)
-  console.log('Invites:', invitesInfoPage.value.content)
-  console.log('Recoveries:', recoveryInfoPage.value.content)
 })
 </script>
 
 <template>
-  <div>
-    <div class="border-b border-b-gray-300 mb-6">
-      <nav class="flex space-x-6 -mb-px">
-        <a
-          href="#"
-          @click.prevent="activeTab = 'All Users'"
-          :class="[
-            'py-3 px-1 text-gray-500 whitespace-nowrap',
-            activeTab === 'All Users'
-              ? 'border-b-2 border-black text-black font-semibold'
-              : 'hover:text-black',
-          ]"
-          >All Users</a
-        >
-        <a
-          href="#"
-          @click.prevent="activeTab = 'Invites'"
-          :class="[
-            'py-3 px-1 text-gray-500 whitespace-nowrap',
-            activeTab === 'Invites'
-              ? 'border-b-2 border-black text-black font-semibold'
-              : 'hover:text-black',
-          ]"
-          >Invites</a
-        >
-        <a
-          href="#"
-          @click.prevent="activeTab = 'Recovery Requests'"
-          :class="[
-            'py-3 px-1 text-gray-500 whitespace-nowrap',
-            activeTab === 'Recovery Requests'
-              ? 'border-b-2 border-black text-black font-semibold'
-              : 'hover:text-black',
-          ]"
-          >Recovery Requests</a
-        >
-      </nav>
-    </div>
-  </div>
-
-  <div v-if="adminUserStore.loading" class="text-center py-4 text-gray-500">Loading data...</div>
-
-  <template v-else>
+  <UiTabs
+    v-model="activeTab"
+    :items="tabs"
+    label="Gerenciamento de usuários"
+    panel-id="users-tab-panel"
+  />
+  <UiFeedback v-if="adminUserStore.loading" mode="loading" title="Carregando usuários…" />
+  <section
+    v-else
+    id="users-tab-panel"
+    role="tabpanel"
+    :aria-label="tabs.find((tab) => tab.value === activeTab)?.label"
+  >
     <users-table
       v-if="activeTab == 'All Users'"
       :users="usersInfoPage.content"
@@ -260,10 +244,12 @@ onMounted(async () => {
       @revoke="revokeRecovery"
       @delete="deleteRecovery"
     />
-  </template>
+  </section>
 
   <edit-user
     v-if="showUserEditor"
+    :busy="dialogBusy"
+    :error="dialogError"
     :user="userToEdit"
     @cancel="closeModal"
     @save="saveUser"
@@ -272,6 +258,8 @@ onMounted(async () => {
 
   <delete-user
     v-if="showUserDeletion"
+    :busy="dialogBusy"
+    :error="dialogError"
     :userName="userToEdit ? userToEdit.username : 'INVALID NAME'"
     @cancel="closeModal"
     @confirm="attemptUserDeletion"
