@@ -39,6 +39,11 @@ import {
   getSetupStatus as getSetupStatusRequest,
   executeSetup as executeSetupRequest,
 } from '@cza/api/setup'
+import {
+  createArmRun as createArmRunRequest,
+  listArmRuns as listArmRunsRequest,
+  getArmRun as getArmRunRequest,
+} from '@cza/api/arm'
 
 export {
   PUBLIC_ENDPOINTS,
@@ -78,5 +83,8 @@ export const forceRefreshPlatformStats = forceRefreshPlatformStatsRequest.bind(n
 export const getAllTelemetry = getAllTelemetryRequest.bind(null, api)
 export const getSetupStatus = getSetupStatusRequest.bind(null, api)
 export const executeSetup = executeSetupRequest.bind(null, api)
+export const createArmRun = createArmRunRequest.bind(null, api)
+export const listArmRuns = listArmRunsRequest.bind(null, api)
+export const getArmRun = getArmRunRequest.bind(null, api)
 
 export default api

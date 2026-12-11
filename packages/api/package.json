@@ -21,7 +21,8 @@
     "./tags": "./src/tags.ts",
     "./setup": "./src/setup.ts",
     "./recommendations": "./src/recommendations.ts",
-    "./designs": "./src/designs.ts"
+    "./designs": "./src/designs.ts",
+    "./arm": "./src/arm.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",

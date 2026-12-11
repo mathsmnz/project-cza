@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   telemetry: vi.fn(),
   registration: vi.fn(),
   invitation: vi.fn(),
+  fetchProjects: vi.fn(),
+  listArmRuns: vi.fn(),
+  createArmRun: vi.fn(),
   push: vi.fn(),
   replace: vi.fn(),
 }))
@@ -25,6 +28,9 @@ vi.mock('../src/api/axios.ts', () => ({
   getAllTelemetry: mocks.telemetry,
   completeRegistration: mocks.registration,
   getInvitationByToken: mocks.invitation,
+  fetchProjects: mocks.fetchProjects,
+  listArmRuns: mocks.listArmRuns,
+  createArmRun: mocks.createArmRun,
 }))
 
 const wrappers: { unmount: () => void }[] = []
@@ -127,7 +133,10 @@ describe('dashboard rollout', () => {
   })
 
   it('keeps ARM category selection operable with pressed-state feedback', async () => {
+    mocks.fetchProjects.mockResolvedValue([])
+    mocks.listArmRuns.mockResolvedValue([])
     const wrapper = keep(mount(ArmPanel))
+    await flushPromises()
     const buttons = wrapper.findAll('button[aria-pressed]')
     expect(buttons).toHaveLength(2)
     expect(buttons[0]!.attributes('aria-pressed')).toBe('true')
