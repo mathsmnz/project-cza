@@ -20,6 +20,7 @@ export const useProjectsStore = defineStore('Projects', {
   actions: {
     async setCurrentProject(project: ProjectResponse | null) {
       this.currentProject = project
+      this.isModified = false
       if(project){
         const data = await fetchProjectSelections(project.id)
         if(data){
@@ -28,6 +29,13 @@ export const useProjectsStore = defineStore('Projects', {
         }else
           this.currentProjectCustomization = null
       }
+    },
+    setCustomization(schema: CustomizationSchema | null) {
+      this.currentProjectCustomization = schema
+      this.isModified = false
+    },
+    markModified(modified = true) {
+      this.isModified = modified
     },
     setProjects(projects: ProjectResponse[]) {
       this.projects = projects

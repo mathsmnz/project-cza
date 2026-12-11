@@ -71,11 +71,21 @@
       </div>
     </div>
 
-    <div class="cza-section-footer sticky bottom-0 z-10 shrink-0 flex flex-wrap gap-3 p-4">
-      <UiButton class="flex-1" :disabled="selectedCombos.length === 0" @click="submitForm"
-        >Prosseguir</UiButton
+    <div class="cza-section-footer sticky bottom-0 z-10 shrink-0 flex flex-col gap-2 p-4">
+      <p
+        v-if="selectedCombos.length > 0 && !canProceed"
+        class="text-xs text-amber-800 bg-amber-50 border border-amber-300 px-2.5 py-1.5"
       >
-      <UiButton variant="secondary" @click="resetForm">Redefinir</UiButton>
+        {{
+          !matchedSelection
+            ? 'Combinação incompleta: selecione as demais opções compatíveis para continuar.'
+            : 'Esta combinação ainda não possui planta ou modelo IFC publicado.'
+        }}
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <UiButton class="flex-1" :disabled="!canProceed" @click="submitForm">Prosseguir</UiButton>
+        <UiButton variant="secondary" @click="resetForm">Redefinir</UiButton>
+      </div>
     </div>
   </div>
 </template>
@@ -126,10 +136,12 @@ watch(
   (newOptions) => {
     options.value = newOptions
     activeGroups.value = [...newOptions.map((option) => option.id)]
-    activeCombos.value = [...newOptions.flatMap((option) => option.combos.map((combo) => combo.id))]
-    // Reset selected state when project configuration changes
+    activeCombos.value = [
+      ...newOptions.flatMap((option) => option.combos.map((combo) => combo.associated)),
+    ]
     selectedGroups.value = []
     selectedCombos.value = []
+    updateActiveState()
   },
   { immediate: true },
 )
@@ -138,11 +150,27 @@ watch(
   () => props.selectionsData,
   (newSelections) => {
     selections.value = newSelections
+    updateActiveState()
   },
   { immediate: true },
 )
 
-const updateActiveState = () => {
+const matchedSelection = computed(() => {
+  if (selectedCombos.value.length === 0) return null
+  const target = [...selectedCombos.value].sort().join(',')
+  return (
+    selections.value.find(
+      (sel) => [...sel.relatedCombos].sort().join(',') === target,
+    ) ?? null
+  )
+})
+
+const canProceed = computed(() => {
+  if (!matchedSelection.value) return false
+  return matchedSelection.value.hasImage !== false && matchedSelection.value.hasIfc !== false
+})
+
+function updateActiveState() {
   const newActiveGroups = new Set<string>()
   const newActiveCombos = new Set<string>()
 
@@ -216,10 +244,11 @@ const resetForm = () => {
   selectedCombos.value = []
   activeGroups.value = [...props.optionsData.map((option) => option.id)]
   activeCombos.value = [
-    ...props.optionsData.flatMap((option) => option.combos.map((combo) => combo.id)),
+    ...props.optionsData.flatMap((option) => option.combos.map((combo) => combo.associated)),
   ]
 
   telemetryStore.resetStore()
+  updateActiveState()
 }
 
 const submitForm = () => {

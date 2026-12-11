@@ -122,9 +122,18 @@
               </p>
             </div>
 
+            <UiFeedback
+              v-if="!hasValidMatch"
+              mode="error"
+              title="Combinação inválida ou não publicada"
+              description="Volte à tela de opções e selecione uma combinação válida antes de visualizar o modelo 3D."
+            />
+
             <div class="cza-actions pt-6">
               <UiButton variant="secondary" @click="goBack">Voltar</UiButton>
-              <UiButton @click="confirmAndProceed">Validar e Ver 3D</UiButton>
+              <UiButton :disabled="!hasValidMatch || imageError" @click="confirmAndProceed"
+                >Validar e Ver 3D</UiButton
+              >
             </div>
           </div>
         </div>
@@ -191,6 +200,7 @@ const totalCost = ref<number>(0)
 const baseCost = ref<number>(0)
 const costDelta = ref<number>(0)
 const selectionDescription = ref<string>('')
+const hasValidMatch = ref<boolean>(false)
 
 const isMdOrLarger = ref<boolean>(window.matchMedia('(min-width: 768px)').matches)
 const isImageOutOfView = ref(false)
@@ -220,20 +230,17 @@ const calculateTotals = () => {
     const match = projectStore.currentProjectCustomization.selections.find(
       (s) => s.id === displayId,
     )
-    console.log('Match: ', match)
     if (match) {
+      hasValidMatch.value = true
       totalArea.value = match.area || 0
       totalCost.value = match.cost || 0
-      console.log('Total Cost: ', totalCost.value)
       costDelta.value = (match.cost || 0) - base
       selectionDescription.value = match.description || ''
-      console.log('Cost Delta: ', costDelta.value)
-      console.log('Description: ', selectionDescription.value)
-      console.log('Area: ', totalArea.value)
       return
     }
   }
 
+  hasValidMatch.value = false
   totalArea.value = 0
   totalCost.value = base
   costDelta.value = 0

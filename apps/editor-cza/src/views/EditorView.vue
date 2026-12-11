@@ -3,9 +3,18 @@
     <div class="flex-grow min-w-0 overflow-auto p-4 sm:p-6">
       <div class="max-w-7xl mx-auto">
         <div class="flex flex-col items-start mb-6 gap-4">
-          <h1 class="text-2xl font-bold text-gray-900 uppercase tracking-wide">
-            Editor de Customizações
-          </h1>
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-2xl font-bold text-gray-900 uppercase tracking-wide">
+              Editor de Customizações
+            </h1>
+            <span
+              v-if="currentProject"
+              class="px-2.5 py-1 text-xs font-semibold border border-black"
+              :class="isModified ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'"
+            >
+              {{ isModified ? 'Alterações locais não publicadas' : 'Publicado' }}
+            </span>
+          </div>
           <div class="cza-action-group" aria-label="Ações do projeto">
             <UiButton @click="loadFile">Carregar JSON</UiButton>
             <UiButton @click="saveFile">Download JSON</UiButton>
@@ -13,8 +22,30 @@
             <UiButton @click="handleUploadBaseImage">Upload Imagem Base</UiButton>
             <UiButton @click="openBaseModelEditor">Configurar Casa Base</UiButton>
             <UiButton @click="showTagsManager = true">Gerenciar Tags</UiButton>
-            <UiButton variant="primary" @click="uploadSelection">Publicar Projeto</UiButton>
+            <UiButton variant="primary" :disabled="isPublishing" @click="uploadSelection">
+              {{ isPublishing ? 'Publicando...' : 'Publicar Projeto' }}
+            </UiButton>
           </div>
+        </div>
+
+        <div
+          v-if="publishErrors.length > 0"
+          role="alert"
+          class="mb-6 border-2 border-red-700 bg-red-50 p-4 text-sm text-red-900"
+        >
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <strong class="font-semibold">Não foi possível publicar a configuração:</strong>
+            <button
+              type="button"
+              class="text-xs underline font-medium"
+              @click="publishErrors = []"
+            >
+              Fechar
+            </button>
+          </div>
+          <ul class="list-disc pl-5 space-y-1">
+            <li v-for="(errMsg, idx) in publishErrors" :key="idx">{{ errMsg }}</li>
+          </ul>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -165,7 +196,9 @@ export default {
     const hasFile = ref<boolean>(false)
 
     const projectStore = useProjectsStore()
-    const { currentProject, currentProjectCustomization } = storeToRefs(projectStore)
+    const { currentProject, currentProjectCustomization, isModified } = storeToRefs(projectStore)
+    const publishErrors = ref<string[]>([])
+    const isPublishing = ref(false)
 
     const currentFile = ref<string | null>(null)
     const showViewer = ref(false)
@@ -265,6 +298,7 @@ export default {
             data.value = rawData.data.map((group: Group) => ({
               id: group.id || Math.random().toString(36).substr(2, 9), // Generate fallback ID
               label: group.label || 'Sem Nome',
+              tags: Array.isArray(group.tags) ? group.tags : [],
               combos:
                 group.combos?.map((combo: Combo) => ({
                   id: combo.id || Math.random().toString(36).substr(2, 9), // Unique fallback ID
@@ -275,6 +309,8 @@ export default {
             }))
 
             selections.value = rawData.selections || []
+            projectStore.markModified(true)
+            publishErrors.value = []
             console.log('Loaded and transformed JSON data:', selections.value)
           } catch (err) {
             console.error('Error loading JSON:', err)
@@ -414,46 +450,66 @@ export default {
       console.log('Selected group:', selectedGroup.value)
     }
 
+    const makeUniqueId = (prefix: string) =>
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? `${prefix}-${crypto.randomUUID().slice(0, 8)}`
+        : `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+
     const addGroup = () => {
       const newGroup: Group = {
-        id: String.fromCharCode(65 + data.value.length),
+        id: makeUniqueId('grp'),
         label: 'Novo grupo',
         combos: [],
+        tags: [],
       }
       data.value.push(newGroup)
-      console.log('Added new group:', newGroup)
+      projectStore.markModified(true)
       showToast('Grupo adicionado!', 'success')
     }
 
     const deleteGroup = () => {
       if (selectedGroup.value) {
-        data.value = data.value.filter((group) => group.id !== selectedGroup.value?.id)
-        console.log('Deleted group:', selectedGroup.value)
+        const deletedGroupId = selectedGroup.value.id
+        const removedAssociated = new Set(
+          selectedGroup.value.combos.map((c) => c.associated).filter(Boolean),
+        )
+        data.value = data.value.filter((group) => group.id !== deletedGroupId)
+        selections.value = selections.value.map((sel) => ({
+          ...sel,
+          relatedGroups: sel.relatedGroups.filter((gid) => gid !== deletedGroupId),
+          relatedCombos: sel.relatedCombos.filter((cid) => !removedAssociated.has(cid)),
+        }))
         selectedGroup.value = null
+        projectStore.markModified(true)
         showToast('Grupo removido!', 'success')
       }
     }
 
     const addCombo = () => {
       if (selectedGroup.value) {
-        // Generate a new combo with the necessary fields
         const newCombo: Combo = {
-          id: String.fromCharCode(97 + selectedGroup.value.combos.length), // Lowercase letter ('a', 'b', 'c', etc.)
+          id: makeUniqueId('opt'),
           label: 'Nova opção',
-          associated: '', // Default associated value (can be updated by user later)
-          compat: [], // Initialize compat as an empty array
+          associated: '',
+          compat: [],
         }
 
         selectedGroup.value.combos.push(newCombo)
-        console.log('Added new combo:', newCombo)
+        projectStore.markModified(true)
         showToast('Opção adicionada!', 'success')
       }
     }
 
     const deleteCombo = (index: number) => {
       if (selectedGroup.value) {
-        const deletedCombo = selectedGroup.value.combos.splice(index, 1)
-        console.log('Deleted combo:', deletedCombo)
+        const [deletedCombo] = selectedGroup.value.combos.splice(index, 1)
+        if (deletedCombo?.associated) {
+          selections.value = selections.value.map((sel) => ({
+            ...sel,
+            relatedCombos: sel.relatedCombos.filter((cid) => cid !== deletedCombo.associated),
+          }))
+        }
+        projectStore.markModified(true)
         showToast('Opção removida!', 'success')
       }
     }
@@ -637,38 +693,87 @@ export default {
 
     const uploadBaseFile = async (): Promise<void> => {}
 
+    const validateBeforePublish = (): string[] => {
+      const errs: string[] = []
+      if (!data.value.length) {
+        errs.push('Adicione pelo menos um grupo de customização.')
+      }
+      if (!selections.value.length) {
+        errs.push('Adicione pelo menos uma seleção/combinação.')
+      }
+      const seenAssoc = new Set<string>()
+      data.value.forEach((g, gi) => {
+        if (!g.label?.trim()) errs.push(`Grupo #${gi + 1}: nome obrigatório.`)
+        if (!g.combos?.length) errs.push(`Grupo "${g.label || gi + 1}": adicione ao menos uma opção.`)
+        g.combos?.forEach((c, ci) => {
+          if (!c.label?.trim()) errs.push(`Grupo "${g.label}": opção #${ci + 1} sem nome.`)
+          if (!c.associated?.trim()) {
+            errs.push(`Opção "${c.label || ci + 1}": chave associada obrigatória.`)
+          } else if (seenAssoc.has(c.associated)) {
+            errs.push(`Chave associada duplicada: "${c.associated}".`)
+          } else {
+            seenAssoc.add(c.associated)
+          }
+        })
+      })
+      const seenCombos = new Set<string>()
+      selections.value.forEach((s, si) => {
+        if (!s.label?.trim()) errs.push(`Seleção #${si + 1}: nome obrigatório.`)
+        if (!s.relatedCombos?.length) {
+          errs.push(`Seleção "${s.label || si + 1}": vincule ao menos uma opção.`)
+        } else {
+          const sig = [...s.relatedCombos].sort().join(',')
+          if (seenCombos.has(sig)) {
+            errs.push(`Combinação duplicada na seleção "${s.label || si + 1}".`)
+          }
+          seenCombos.add(sig)
+        }
+        if (s.cost == null || s.cost < 0) errs.push(`Seleção "${s.label || si + 1}": custo inválido.`)
+        if (s.area == null || s.area <= 0) errs.push(`Seleção "${s.label || si + 1}": área deve ser maior que zero.`)
+      })
+      return errs
+    }
+
     const uploadSelection = async (): Promise<void> => {
+      publishErrors.value = []
       if (!currentProject.value) {
-        console.error('No project selected — cannot upload selections.')
+        publishErrors.value = ['Selecione um projeto antes de publicar.']
+        showToast('Selecione um projeto antes de publicar.', 'error')
         return
       }
 
-      if (!data.value || !Array.isArray(data.value)) {
-        console.error('Invalid or missing group data.')
-        return
-      }
-
-      if (!selections.value || !Array.isArray(selections.value)) {
-        console.error('Invalid or missing selections data.')
+      const localErrors = validateBeforePublish()
+      if (localErrors.length > 0) {
+        publishErrors.value = localErrors
+        showToast('Corrija os erros de validação antes de publicar.', 'error')
         return
       }
 
       const customizationSchema: CustomizationSchema = {
-        id: null,
+        id: currentProjectCustomization.value?.id ?? null,
         label: currentProject.value.description ?? '',
         groups: data.value ?? [],
         selections: selections.value ?? [],
         projectId: currentProject.value.id,
       }
 
+      isPublishing.value = true
       try {
-        console.info(`Uploading customization schema for project ${currentProject.value.id}...`)
         const updated = await setProjectSelections(currentProject.value.id, customizationSchema)
-        console.info('Selections uploaded successfully:', updated)
-        showToast('Ação completada com sucesso!', 'success')
-      } catch (err) {
-        console.error(`Failed to upload selections for project ${currentProject.value.id}:`, err)
+        projectStore.setCustomization(updated)
+        showToast('Projeto publicado com sucesso!', 'success')
+      } catch (err: unknown) {
+        const respData = (err as { response?: { data?: { message?: string; fieldErrors?: Array<{ field: string; message: string }> } } })?.response?.data
+        if (respData?.fieldErrors?.length) {
+          publishErrors.value = respData.fieldErrors.map((fe) => `${fe.field}: ${fe.message}`)
+        } else if (respData?.message) {
+          publishErrors.value = [respData.message]
+        } else {
+          publishErrors.value = ['Falha ao publicar projeto. Verifique os dados e tente novamente.']
+        }
         showToast('Falha ao publicar projeto.', 'error')
+      } finally {
+        isPublishing.value = false
       }
     }
 
@@ -712,6 +817,9 @@ export default {
       addSelection,
       editSelection,
       currentProject,
+      isModified,
+      publishErrors,
+      isPublishing,
       saveSelection,
       currentFile,
       showViewer,

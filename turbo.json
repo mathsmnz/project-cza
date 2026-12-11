@@ -20,16 +20,10 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".next/**", "dist/**", "!.next/cache/**"]
     },
-    "terminal-cza#build": {
-      "outputs": [".next/**", "!.next/cache/**"]
-    },
     "editor-cza#build": {
       "outputs": ["dist/**"]
     },
     "sistema-cza#build": {
-      "outputs": ["dist/**"]
-    },
-    "api-cza#build": {
       "outputs": ["dist/**"]
     },
     "lint": {
