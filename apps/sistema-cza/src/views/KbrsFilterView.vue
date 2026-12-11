@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useProjectsStore } from '@/stores/projects'
 import { useTelemetryStore } from '@/stores/telemetry'
+import { useRecommendationStore } from '@/stores/recommendation'
 import type { Selection } from '@/types/types'
 
 type ConstraintResult = {
@@ -17,6 +18,7 @@ type ConstraintResult = {
 const router = useRouter()
 const projectsStore = useProjectsStore()
 const telemetryStore = useTelemetryStore()
+const recommendationStore = useRecommendationStore()
 const { currentProject, currentProjectCustomization } = storeToRefs(projectsStore)
 const tagNames = ref<Record<string, string>>({})
 watch(() => currentProject.value?.id, async (projectId, _, onCleanup) => {
@@ -187,6 +189,15 @@ function persistProblemSpaceDemo() {
   telemetryStore.setProblemSpace('kbrs_spaceFront', String(profile.spaceFront))
   telemetryStore.setProblemSpace('kbrs_spaceSide', String(profile.spaceSide))
   telemetryStore.setProblemSpace('kbrs_spaceBack', String(profile.spaceBack))
+
+  recommendationStore.maxDeltaCost = profile.maxDeltaCost || null
+  recommendationStore.areaLimit = profile.maxTotalArea || 0
+  recommendationStore.residentsCount = profile.residentsCount
+  recommendationStore.hasVehicle = profile.hasVehicle
+  recommendationStore.spaceFront = profile.spaceFront
+  recommendationStore.spaceSide = profile.spaceSide
+  recommendationStore.spaceBack = profile.spaceBack
+  recommendationStore.persistProfile?.(currentProject.value?.id)
 }
 
 function goToOptions() {

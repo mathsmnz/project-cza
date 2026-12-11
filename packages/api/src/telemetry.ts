@@ -21,6 +21,17 @@ export const createTelemetry = async (
   }
 };
 
+export const completeTelemetry = async (
+  api: AxiosInstance,
+  request: CreateTelemetryRequest,
+): Promise<TelemetryData> => {
+  const response = await api.post<TelemetryData>(
+    "/api/telemetry/v1/complete",
+    request,
+  );
+  return response.data;
+};
+
 export const getAllTelemetry = async (
   api: AxiosInstance,
 ): Promise<TelemetryData[]> => {

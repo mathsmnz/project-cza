@@ -129,11 +129,21 @@
               description="Volte à tela de opções e selecione uma combinação válida antes de visualizar o modelo 3D."
             />
 
+            <UiFeedback
+              v-if="completionError"
+              mode="error"
+              title="Não foi possível confirmar no servidor"
+              :description="completionError"
+            />
+
             <div class="cza-actions pt-6">
               <UiButton variant="secondary" @click="goBack">Voltar</UiButton>
-              <UiButton :disabled="!hasValidMatch || imageError" @click="confirmAndProceed"
-                >Validar e Ver 3D</UiButton
+              <UiButton
+                :disabled="!hasValidMatch || imageError || isCompleting"
+                @click="confirmAndProceed"
               >
+                {{ isCompleting ? 'Salvando...' : completionError ? 'Tentar novamente' : 'Validar e Ver 3D' }}
+              </UiButton>
             </div>
           </div>
         </div>
@@ -201,6 +211,8 @@ const baseCost = ref<number>(0)
 const costDelta = ref<number>(0)
 const selectionDescription = ref<string>('')
 const hasValidMatch = ref<boolean>(false)
+const isCompleting = ref<boolean>(false)
+const completionError = ref<string | null>(null)
 
 const isMdOrLarger = ref<boolean>(window.matchMedia('(min-width: 768px)').matches)
 const isImageOutOfView = ref(false)
@@ -317,8 +329,22 @@ const goBack = () => {
   router.push('/options')
 }
 
-const confirmAndProceed = () => {
-  telemetryStore.setStatus('VALIDATED')
-  router.push('/editor')
+const confirmAndProceed = async () => {
+  isCompleting.value = true
+  completionError.value = null
+  try {
+    if (typeof telemetryStore.completeSession === 'function') {
+      const result = await telemetryStore.completeSession()
+      if (!result.ok) {
+        completionError.value = result.error || 'Tente novamente para confirmar sua escolha.'
+        return
+      }
+    } else {
+      telemetryStore.setStatus('VALIDATED')
+    }
+    router.push('/editor')
+  } finally {
+    isCompleting.value = false
+  }
 }
 </script>

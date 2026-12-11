@@ -1,14 +1,16 @@
 import { defineStore } from 'pinia'
 import { DEMO_MODE } from '@cza/api/demo-mode'
-import { createTelemetry } from '@/api/axios.ts'
+import { createTelemetry, completeTelemetry } from '@/api/axios'
 import { useProjectsStore } from '@/stores/projects'
 import { useRecommendationStore } from '@/stores/recommendation'
-import type { CreateTelemetryRequest, TelemetryStatus } from '@/types/types.ts'
+import { useAuthStore } from '@/stores/auth'
+import type { CreateTelemetryRequest, TelemetryStatus } from '@/types/types'
 import type { AxiosError } from 'axios'
 
 export interface TelemetryState {
   userId: string
   sessionId: string
+  projectId: string
   status: TelemetryStatus
   startTime: number
   sessionStart: string
@@ -28,6 +30,7 @@ export const useTelemetryStore = defineStore('telemetry', {
   state: (): TelemetryState => ({
     userId: '',
     sessionId: '',
+    projectId: '',
     status: 'PROFILE_STARTED',
     startTime: Date.now(),
     sessionStart: new Date().toISOString(),
@@ -53,8 +56,13 @@ export const useTelemetryStore = defineStore('telemetry', {
   },
 
   actions: {
-    initSession(): void {
-      const storedUserId = DEMO_MODE ? this.userId : sessionStorage.getItem('telemetry_anon_id')
+    initSession(projectId?: string): void {
+      const authStore = useAuthStore()
+      const authenticatedUserId = authStore.user?.id
+      const storedUserId =
+        authenticatedUserId ||
+        (DEMO_MODE ? this.userId : sessionStorage.getItem('telemetry_anon_id'))
+
       if (storedUserId) {
         this.userId = storedUserId
       } else {
@@ -63,7 +71,21 @@ export const useTelemetryStore = defineStore('telemetry', {
         if (!DEMO_MODE) sessionStorage.setItem('telemetry_anon_id', newId)
       }
 
+      const targetProjectId = projectId || useProjectsStore().currentProject?.id || ''
+
+      // Preserve active session & problemSpace when navigating back/forth within the same project
+      if (this.sessionId && (!targetProjectId || this.projectId === targetProjectId)) {
+        if (targetProjectId) {
+          this.projectId = targetProjectId
+          this.problemSpace.projectId = targetProjectId
+        }
+        this.startPeriodicPings()
+        return
+      }
+
+      const preservedProblemSpace = { ...this.problemSpace }
       this.sessionId = crypto.randomUUID()
+      this.projectId = targetProjectId
       this.status = 'PROFILE_STARTED'
       this.startTime = Date.now()
       this.sessionStart = new Date().toISOString()
@@ -71,15 +93,24 @@ export const useTelemetryStore = defineStore('telemetry', {
       this.comboSelections = {}
       this.finalSelection = []
       this.abandonedSelections = []
-      this.problemSpace = {}
+      this.problemSpace = preservedProblemSpace
+      if (targetProjectId) {
+        this.problemSpace.projectId = targetProjectId
+      }
+      if (DEMO_MODE) {
+        this.problemSpace.isDemoOrTest = 'true'
+      }
       this.error = null
 
       this.startPeriodicPings()
     },
 
     setStatus(newStatus: TelemetryStatus): void {
+      if (this.status === 'VALIDATED' && newStatus !== 'VALIDATED') {
+        return
+      }
       this.status = newStatus
-      this.submitSession() // Force ping on status change
+      void this.submitSession(false)
     },
 
     setProblemSpace(key: string, value: string): void {
@@ -116,20 +147,19 @@ export const useTelemetryStore = defineStore('telemetry', {
 
     trackReset(): void {
       this.formResets++
-      this.submitSession()
+      void this.submitSession(false)
     },
 
     setFinalSelection(selections: string[]): void {
-      this.finalSelection = selections
+      this.finalSelection = [...selections]
     },
 
     startPeriodicPings() {
       if (this.pingIntervalId !== null) {
         window.clearInterval(this.pingIntervalId)
       }
-      // Send a ping every 10 seconds
       this.pingIntervalId = window.setInterval(() => {
-        this.submitSession()
+        void this.submitSession(false)
       }, 10000)
     },
 
@@ -140,67 +170,36 @@ export const useTelemetryStore = defineStore('telemetry', {
       }
     },
 
-    async submitSession(): Promise<void> {
-      if (!this.userId || !this.sessionId) {
-        return
-      }
-
-      this.isSubmitting = true
-      this.error = null
-      this.formSubmissions++ 
-
-      const elapsedTime = Date.now() - this.startTime
-
+    buildPayload(): CreateTelemetryRequest {
       const projectsStore = useProjectsStore()
       const recommendationStore = useRecommendationStore()
-      
-      const allSelections = projectsStore.currentProjectCustomization?.selections || []
-      
-      // Helper function to extract tags from a selection
-      const extractTags = (selection: any, tagSet: Set<string>) => {
-        if (selection.tags) {
-          selection.tags.forEach((t: string) => tagSet.add(t))
+      const elapsedTime = Date.now() - this.startTime
+
+      const problemSpace: Record<string, string> = { ...this.problemSpace }
+      if (projectsStore.currentProject?.id) {
+        problemSpace.projectId = String(projectsStore.currentProject.id)
+      }
+      if (recommendationStore.recommendationResult?.rankingVersion) {
+        problemSpace.rankingVersion = recommendationStore.recommendationResult.rankingVersion
+      }
+
+      const activeTagsSet = new Set<string>()
+      const activeConstraintsSet = new Set<string>()
+      for (const sel of recommendationStore.activeSelections) {
+        sel.tags?.forEach((t) => activeTagsSet.add(t))
+        if (sel.cost != null) activeConstraintsSet.add(`cost:${sel.cost}`)
+        if (sel.area != null) activeConstraintsSet.add(`area:${sel.area}`)
+        if (sel.constraints) {
+          const c = sel.constraints
+          if (c.requiresSpaceFront) activeConstraintsSet.add('requiresSpaceFront:true')
+          if (c.requiresSpaceSide) activeConstraintsSet.add('requiresSpaceSide:true')
+          if (c.requiresSpaceBack) activeConstraintsSet.add('requiresSpaceBack:true')
+          if (c.requiresVehicle) activeConstraintsSet.add('requiresVehicle:true')
+          if (c.minResidentsCount) activeConstraintsSet.add(`minResidentsCount:${c.minResidentsCount}`)
         }
       }
 
-      const extractConstraints = (selection: any, constraintSet: Set<string>) => {
-        if (selection.cost) constraintSet.add(`cost:${selection.cost}`)
-        if (selection.area) constraintSet.add(`area:${selection.area}`)
-        
-        if (selection.constraints) {
-          const c = selection.constraints
-          if (c.requiresSpaceFront !== undefined) constraintSet.add(`requiresSpaceFront:${c.requiresSpaceFront}`)
-          if (c.requiresSpaceSide !== undefined) constraintSet.add(`requiresSpaceSide:${c.requiresSpaceSide}`)
-          if (c.requiresSpaceBack !== undefined) constraintSet.add(`requiresSpaceBack:${c.requiresSpaceBack}`)
-          if (c.requiresVehicle !== undefined) constraintSet.add(`requiresVehicle:${c.requiresVehicle}`)
-          if (c.maxBudgetCost !== undefined) constraintSet.add(`maxBudgetCost:${c.maxBudgetCost}`)
-          if (c.minAreaLimit !== undefined) constraintSet.add(`minAreaLimit:${c.minAreaLimit}`)
-          if (c.minResidentsCount !== undefined) constraintSet.add(`minResidentsCount:${c.minResidentsCount}`)
-        }
-      }
-
-      // Calculate activeTags & Constraints (from activeSelectionIds)
-      const activeIds = recommendationStore.activeSelectionIds
-      const activeTags = new Set<string>()
-      const activeConstraints = new Set<string>()
-      allSelections.forEach((s: any) => {
-        if (activeIds.includes(s.id)) {
-          extractTags(s, activeTags)
-          extractConstraints(s, activeConstraints)
-        }
-      })
-      
-      // Calculate abandonedTags & Constraints
-      const abandonedTags = new Set<string>()
-      const abandonedConstraints = new Set<string>()
-      allSelections.forEach((s: any) => {
-        if (this.abandonedSelections.includes(s.id)) {
-          extractTags(s, abandonedTags)
-          extractConstraints(s, abandonedConstraints)
-        }
-      })
-
-      const payload: CreateTelemetryRequest = {
+      return {
         userId: this.userId,
         sessionId: this.sessionId,
         status: this.status,
@@ -210,21 +209,54 @@ export const useTelemetryStore = defineStore('telemetry', {
         formSubmissions: this.formSubmissions,
         finalSelection: this.finalSelection,
         abandonedSelections: this.abandonedSelections,
-        activeTags: Array.from(activeTags),
-        abandonedTags: Array.from(abandonedTags),
-        activeConstraints: Array.from(activeConstraints),
-        abandonedConstraints: Array.from(abandonedConstraints),
-        problemSpace: this.problemSpace,
+        activeTags: [...activeTagsSet],
+        abandonedTags: [],
+        activeConstraints: [...activeConstraintsSet],
+        abandonedConstraints: [],
+        problemSpace,
         formResets: this.formResets,
-        elapsedTime: elapsedTime,
+        elapsedTime,
       }
+    },
 
+    async submitSession(countSubmission = true): Promise<boolean> {
+      if (!this.userId || !this.sessionId) {
+        return false
+      }
+      this.isSubmitting = true
+      this.error = null
+      if (countSubmission) {
+        this.formSubmissions++
+      }
       try {
-        await createTelemetry(payload)
+        await createTelemetry(this.buildPayload())
+        return true
       } catch (err) {
         const axiosError = err as AxiosError
-        this.error = axiosError.message || 'Failed to submit telemetry'
-        console.error('Telemetry submission failed', err)
+        this.error = axiosError.message || 'Falha ao enviar telemetria.'
+        return false
+      } finally {
+        this.isSubmitting = false
+      }
+    },
+
+    async completeSession(): Promise<{ ok: boolean; error?: string }> {
+      if (!this.userId || !this.sessionId) {
+        this.initSession()
+      }
+      this.isSubmitting = true
+      this.error = null
+      this.status = 'VALIDATED'
+      this.formSubmissions++
+      try {
+        await completeTelemetry(this.buildPayload())
+        this.stopPeriodicPings()
+        return { ok: true }
+      } catch (err) {
+        const axiosError = err as AxiosError
+        const msg = axiosError.message || 'Falha ao registrar conclusão no servidor.'
+        this.error = msg
+        return { ok: false, error: msg }
       } finally {
         this.isSubmitting = false
       }
@@ -233,6 +265,7 @@ export const useTelemetryStore = defineStore('telemetry', {
     resetStore(): void {
       this.stopPeriodicPings()
       this.sessionId = ''
+      this.projectId = ''
       this.status = 'PROFILE_STARTED'
       this.startTime = Date.now()
       this.sessionStart = new Date().toISOString()
@@ -243,8 +276,8 @@ export const useTelemetryStore = defineStore('telemetry', {
       this.problemSpace = {}
       this.formSubmissions = 0
       this.formResets = 0
-      this.error = null
       this.isSubmitting = false
+      this.error = null
     },
   },
 })

@@ -19,7 +19,9 @@
     "./stats": "./src/stats.ts",
     "./telemetry": "./src/telemetry.ts",
     "./tags": "./src/tags.ts",
-    "./setup": "./src/setup.ts"
+    "./setup": "./src/setup.ts",
+    "./recommendations": "./src/recommendations.ts",
+    "./designs": "./src/designs.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",

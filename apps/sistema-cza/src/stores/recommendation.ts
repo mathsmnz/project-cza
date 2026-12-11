@@ -1,12 +1,17 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useProjectsStore } from '@/stores/projects'
+import { evaluateProjectRecommendations } from '@/api/axios'
+import type { RecommendationRequest, RecommendationResponse } from '@cza/api/recommendations'
+
+const STORAGE_PREFIX = 'cza_customer_profile_'
 
 export const useRecommendationStore = defineStore('recommendation', () => {
   const projectsStore = useProjectsStore()
 
-  // Seed Profile (User Inputs)
+  // Customer Profile (Constraints & Adjustable Limits)
   const budgetLimit = ref<number>(0)
+  const maxDeltaCost = ref<number | null>(null)
   const areaLimit = ref<number>(0)
   const residentsCount = ref<number>(2)
   const hasVehicle = ref<boolean>(false)
@@ -14,49 +19,154 @@ export const useRecommendationStore = defineStore('recommendation', () => {
   const spaceSide = ref<boolean>(true)
   const spaceBack = ref<boolean>(true)
 
-  // Current Selections from Customization Engine
-  // (We store the UUIDs of the currently active selections)
+  // Categorized Semantic Preferences (CBR)
+  const preferredAestheticTagIds = ref<string[]>([])
+  const preferredFunctionalTagIds = ref<string[]>([])
+  const acceptedInterventionTagIds = ref<string[]>([])
+
+  // Current selection tracking
   const activeSelectionIds = ref<string[]>([])
 
-  /**
-   * Helper to retrieve the actual Selection objects based on IDs
-   */
+  // Backend KBRS + CBR evaluation result
+  const recommendationResult = ref<RecommendationResponse | null>(null)
+  const isLoadingRecommendations = ref<boolean>(false)
+  const recommendationError = ref<string | null>(null)
+
   const activeSelections = computed(() => {
     const allSelections = projectsStore.currentProjectCustomization?.selections || []
-    return allSelections.filter((s: any) => activeSelectionIds.value.includes(s.id))
+    return allSelections.filter((s) => activeSelectionIds.value.includes(s.id))
   })
 
-  /**
-   * Compute total cost (Base Cost + Sum of Active Selections)
-   */
+  // Canonical total-configuration pricing & area
   const currentTotalCost = computed(() => {
     const baseCost = projectsStore.currentProject?.baseCost || 0
-    const addOnCost = activeSelections.value.reduce((sum: number, s: any) => sum + (s.cost || 0), 0)
-    return baseCost + addOnCost
+    const matched = activeSelections.value[0]
+    return matched?.cost ?? baseCost
   })
 
-  /**
-   * Compute total area (Base Area + Sum of Active Selections)
-   */
   const currentTotalArea = computed(() => {
     const baseArea = projectsStore.currentProject?.baseArea || 0
-    const addOnArea = activeSelections.value.reduce((sum: number, s: any) => sum + (s.area || 0), 0)
-    return baseArea + addOnArea
+    const matched = activeSelections.value[0]
+    return matched?.area ?? baseArea
   })
 
-  /**
-   * Check if adding a module would violate hard constraints.
-   * Returns true if valid (allowed), false if invalid (blocked).
-   */
-  const isSelectionValid = (selectionId: string): { valid: boolean; reason?: string } => {
-    // If it's already active, it's considered valid (or we evaluate the next state)
-    // To evaluate an unselected option, we simulate adding it.
-    const allSelections = projectsStore.currentProjectCustomization?.selections || []
-    const selection = allSelections.find((s: any) => s.id === selectionId)
+  const topRecommended = computed(() => recommendationResult.value?.recommended ?? [])
 
+  const ineligibleBySelectionId = computed(() => {
+    const map = new Map<string, { reasons: string[] }>()
+    for (const item of recommendationResult.value?.ineligible ?? []) {
+      map.set(item.selectionId, {
+        reasons: item.blockingReasons.map((r) => r.message),
+      })
+    }
+    return map
+  })
+
+  const persistProfile = (projectId?: string) => {
+    const pid = projectId ?? projectsStore.currentProject?.id
+    if (!pid || typeof localStorage === 'undefined') return
+    try {
+      localStorage.setItem(
+        `${STORAGE_PREFIX}${pid}`,
+        JSON.stringify({
+          budgetLimit: budgetLimit.value,
+          maxDeltaCost: maxDeltaCost.value,
+          areaLimit: areaLimit.value,
+          residentsCount: residentsCount.value,
+          hasVehicle: hasVehicle.value,
+          spaceFront: spaceFront.value,
+          spaceSide: spaceSide.value,
+          spaceBack: spaceBack.value,
+          preferredAestheticTagIds: preferredAestheticTagIds.value,
+          preferredFunctionalTagIds: preferredFunctionalTagIds.value,
+          acceptedInterventionTagIds: acceptedInterventionTagIds.value,
+        }),
+      )
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  const restoreProfile = (projectId?: string) => {
+    const pid = projectId ?? projectsStore.currentProject?.id
+    if (!pid || typeof localStorage === 'undefined') return false
+    try {
+      const raw = localStorage.getItem(`${STORAGE_PREFIX}${pid}`)
+      if (!raw) return false
+      const parsed = JSON.parse(raw)
+      if (typeof parsed.budgetLimit === 'number') budgetLimit.value = parsed.budgetLimit
+      if (parsed.maxDeltaCost === null || typeof parsed.maxDeltaCost === 'number') {
+        maxDeltaCost.value = parsed.maxDeltaCost
+      }
+      if (typeof parsed.areaLimit === 'number') areaLimit.value = parsed.areaLimit
+      if (typeof parsed.residentsCount === 'number') residentsCount.value = parsed.residentsCount
+      if (typeof parsed.hasVehicle === 'boolean') hasVehicle.value = parsed.hasVehicle
+      if (typeof parsed.spaceFront === 'boolean') spaceFront.value = parsed.spaceFront
+      if (typeof parsed.spaceSide === 'boolean') spaceSide.value = parsed.spaceSide
+      if (typeof parsed.spaceBack === 'boolean') spaceBack.value = parsed.spaceBack
+      if (Array.isArray(parsed.preferredAestheticTagIds)) {
+        preferredAestheticTagIds.value = parsed.preferredAestheticTagIds
+      }
+      if (Array.isArray(parsed.preferredFunctionalTagIds)) {
+        preferredFunctionalTagIds.value = parsed.preferredFunctionalTagIds
+      }
+      if (Array.isArray(parsed.acceptedInterventionTagIds)) {
+        acceptedInterventionTagIds.value = parsed.acceptedInterventionTagIds
+      }
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const buildRequest = (): RecommendationRequest => ({
+    maxTotalCost: budgetLimit.value > 0 ? budgetLimit.value : null,
+    maxDeltaCost: maxDeltaCost.value != null && maxDeltaCost.value > 0 ? maxDeltaCost.value : null,
+    maxTotalArea: areaLimit.value > 0 ? areaLimit.value : null,
+    residentsCount: residentsCount.value,
+    hasVehicle: hasVehicle.value,
+    spaceFront: spaceFront.value,
+    spaceSide: spaceSide.value,
+    spaceBack: spaceBack.value,
+    preferredAestheticTagIds: [...preferredAestheticTagIds.value],
+    preferredFunctionalTagIds: [...preferredFunctionalTagIds.value],
+    acceptedInterventionTagIds: [...acceptedInterventionTagIds.value],
+  })
+
+  const fetchRecommendations = async (projectId?: string): Promise<RecommendationResponse | null> => {
+    const pid = projectId ?? projectsStore.currentProject?.id
+    if (!pid) return null
+    isLoadingRecommendations.value = true
+    recommendationError.value = null
+    try {
+      const response = await evaluateProjectRecommendations(pid, buildRequest())
+      recommendationResult.value = response
+      return response
+    } catch (err) {
+      recommendationError.value = 'Não foi possível calcular as recomendações no servidor.'
+      console.error('Failed to evaluate recommendations:', err)
+      return null
+    } finally {
+      isLoadingRecommendations.value = false
+    }
+  }
+
+  const resetAdjustableLimits = () => {
+    budgetLimit.value = 0
+    maxDeltaCost.value = null
+    areaLimit.value = 0
+    persistProfile()
+  }
+
+  const isSelectionValid = (selectionId: string): { valid: boolean; reason?: string } => {
+    const blocked = ineligibleBySelectionId.value.get(selectionId)
+    if (blocked) {
+      return { valid: false, reason: blocked.reasons[0] }
+    }
+    const allSelections = projectsStore.currentProjectCustomization?.selections || []
+    const selection = allSelections.find((s) => s.id === selectionId)
     if (!selection) return { valid: false, reason: 'Seleção não encontrada' }
 
-    // Hard Constraint: Space
     if (selection.constraints?.requiresSpaceFront && !spaceFront.value) {
       return { valid: false, reason: 'Exige recuo frontal' }
     }
@@ -66,52 +176,59 @@ export const useRecommendationStore = defineStore('recommendation', () => {
     if (selection.constraints?.requiresSpaceBack && !spaceBack.value) {
       return { valid: false, reason: 'Exige recuo no fundo' }
     }
-
-    // Hard Constraint: Vehicle
     if (selection.constraints?.requiresVehicle && !hasVehicle.value) {
       return { valid: false, reason: 'Exige garagem' }
     }
-
-    // Hard Constraint: Residents
-    // Min Residents Count implies the family must have AT LEAST this many people to unlock this module
-    if (selection.constraints?.minResidentsCount && residentsCount.value < selection.constraints.minResidentsCount) {
-      return { valid: false, reason: `Exige família com ${selection.constraints.minResidentsCount}+ pessoas` }
+    if (
+      selection.constraints?.minResidentsCount &&
+      residentsCount.value < selection.constraints.minResidentsCount
+    ) {
+      return {
+        valid: false,
+        reason: `Exige família com ${selection.constraints.minResidentsCount}+ pessoas`,
+      }
     }
-
-    // Math: Budget & Area
-    // Simulate cost and area if this selection were added (only if not already active)
-    const isAlreadyActive = activeSelectionIds.value.includes(selectionId)
-    const projectedCost = currentTotalCost.value + (isAlreadyActive ? 0 : (selection.cost || 0))
-    const projectedArea = currentTotalArea.value + (isAlreadyActive ? 0 : (selection.area || 0))
-
-    // Note: The UI sets budgetLimit to the Max Budget of the project.
-    if (budgetLimit.value > 0 && projectedCost > budgetLimit.value) {
+    const baseCost = projectsStore.currentProject?.baseCost || 0
+    const totalCost = selection.cost ?? baseCost
+    const deltaCost = totalCost - baseCost
+    if (budgetLimit.value > 0 && totalCost > budgetLimit.value) {
       return { valid: false, reason: 'Ultrapassa o orçamento' }
     }
-
-    if (areaLimit.value > 0 && projectedArea > areaLimit.value) {
+    if (maxDeltaCost.value != null && maxDeltaCost.value > 0 && deltaCost > maxDeltaCost.value) {
+      return { valid: false, reason: 'Ultrapassa o limite de acréscimo' }
+    }
+    if (areaLimit.value > 0 && (selection.area ?? 0) > areaLimit.value) {
       return { valid: false, reason: 'Ultrapassa a área máxima' }
     }
-
     return { valid: true }
   }
 
   return {
-    // State
     budgetLimit,
+    maxDeltaCost,
     areaLimit,
     residentsCount,
     hasVehicle,
     spaceFront,
     spaceSide,
     spaceBack,
+    preferredAestheticTagIds,
+    preferredFunctionalTagIds,
+    acceptedInterventionTagIds,
     activeSelectionIds,
-
-    // Getters
+    activeSelections,
     currentTotalCost,
     currentTotalArea,
-
-    // Methods
-    isSelectionValid
+    recommendationResult,
+    topRecommended,
+    ineligibleBySelectionId,
+    isLoadingRecommendations,
+    recommendationError,
+    persistProfile,
+    restoreProfile,
+    buildRequest,
+    fetchRecommendations,
+    resetAdjustableLimits,
+    isSelectionValid,
   }
 })

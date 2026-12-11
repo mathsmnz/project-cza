@@ -19,10 +19,11 @@
       <div
         v-for="(option, index) in options"
         :key="index"
-        class="cza-choice p-4"
+        class="cza-choice p-4 transition-colors"
         :class="{
           'cza-choice--selected': selectedGroups.includes(option.id),
-          'bg-white': !selectedGroups.includes(option.id) && activeGroups.includes(option.id),
+          'ring-2 ring-black bg-amber-50': highlightedGroups.includes(option.id),
+          'bg-white': !selectedGroups.includes(option.id) && activeGroups.includes(option.id) && !highlightedGroups.includes(option.id),
           'opacity-60 cursor-not-allowed bg-gray-50': !activeGroups.includes(option.id),
         }"
       >
@@ -45,7 +46,10 @@
           :key="comboIndex"
           class="pl-8 pt-3 space-y-2"
         >
-          <label class="flex items-center gap-2 cursor-pointer">
+          <label
+            class="flex items-center gap-2 cursor-pointer rounded px-1.5 py-0.5 transition-colors"
+            :class="highlightedCombos.includes(combo.associated) ? 'bg-amber-100 ring-1 ring-black' : ''"
+          >
             <input
               type="checkbox"
               :name="combo.id"
@@ -105,10 +109,14 @@ interface Props {
   optionsData: Group[]
   selectionsData: Selection[]
   modelValue?: string[]
+  highlightedGroups?: string[]
+  highlightedCombos?: string[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: () => [],
+  highlightedGroups: () => [],
+  highlightedCombos: () => [],
 })
 
 const emit = defineEmits<{
@@ -198,9 +206,28 @@ function updateActiveState() {
   activeCombos.value = [...newActiveCombos]
 }
 
+watch(
+  () => props.modelValue,
+  (incoming) => {
+    const next = [...(incoming ?? [])]
+    const currentSig = [...selectedCombos.value].sort().join(',')
+    const nextSig = [...next].sort().join(',')
+    if (currentSig === nextSig) return
+
+    const owningGroups = new Set<string>()
+    for (const opt of options.value) {
+      if (opt.combos.some((c) => next.includes(c.associated))) {
+        owningGroups.add(opt.id)
+      }
+    }
+    selectedGroups.value = [...owningGroups]
+    selectedCombos.value = next
+    updateActiveState()
+  },
+)
+
 // Track group selections
 watch(selectedGroups, (newGroups, oldGroups) => {
-  // If a group was deselected, deselect all its combos
   const removedGroups = oldGroups?.filter((g) => !newGroups.includes(g)) || []
   if (removedGroups.length > 0) {
     const combosToRemove = props.optionsData
@@ -213,28 +240,28 @@ watch(selectedGroups, (newGroups, oldGroups) => {
   }
 
   newGroups.forEach((groupId) => {
-    telemetryStore.trackGroupSelection(groupId)
+    if (!oldGroups?.includes(groupId)) {
+      telemetryStore.trackGroupSelection(groupId)
+    }
   })
   updateActiveState()
 })
 
 // Track combo selections
 watch(selectedCombos, (newCombos, oldCombos) => {
-  // Track new additions
   newCombos.forEach((comboId) => {
     if (!oldCombos?.includes(comboId)) {
       telemetryStore.trackComboSelection(comboId)
     }
   })
 
-  // Track removed (abandoned) selections
   oldCombos?.forEach((comboId) => {
     if (!newCombos.includes(comboId)) {
       telemetryStore.trackAbandonedSelection(comboId)
     }
   })
 
-  activeSelectionIds.value = newCombos
+  activeSelectionIds.value = matchedSelection.value ? [matchedSelection.value.id] : []
   emit('update:modelValue', newCombos)
   updateActiveState()
 })
@@ -247,7 +274,7 @@ const resetForm = () => {
     ...props.optionsData.flatMap((option) => option.combos.map((combo) => combo.associated)),
   ]
 
-  telemetryStore.resetStore()
+  telemetryStore.trackReset()
   updateActiveState()
 }
 

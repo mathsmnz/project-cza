@@ -78,13 +78,154 @@
       </div>
 
       <!-- Right Panel (Options): scrollable on desktop, flows naturally on mobile -->
-      <div class="md:col-span-3 md:h-full md:overflow-y-auto md:min-h-0">
+      <div class="md:col-span-3 md:h-full md:overflow-y-auto md:min-h-0 flex flex-col">
+        <!-- Saved Design Toolbar -->
+        <div
+          v-if="currentProject"
+          class="flex flex-wrap items-center justify-between gap-2 px-6 py-3 border-b border-gray-200 bg-gray-50 text-xs"
+        >
+          <div class="flex items-center gap-2 text-gray-700">
+            <span class="font-semibold">Cópia salva:</span>
+            <span>
+              {{
+                savedDesignStore.syncStatus === 'SYNCED'
+                  ? `Sincronizado (v${savedDesignStore.localSnapshot?.version ?? 0})`
+                  : savedDesignStore.syncStatus === 'CONFLICT'
+                    ? 'Conflito de versão detectado'
+                    : savedDesignStore.lastSavedAt
+                      ? 'Salvo localmente'
+                      : 'Ainda não salvo'
+              }}
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <UiButton size="sm" variant="secondary" @click="saveLocalDesignCopy">
+              Salvar local
+            </UiButton>
+            <UiButton size="sm" :disabled="savedDesignStore.isSaving" @click="syncDesignOnline">
+              {{ savedDesignStore.isSaving ? 'Salvando...' : 'Salvar online' }}
+            </UiButton>
+          </div>
+        </div>
+
+        <!-- Top 3 Recommended Projects (CBR) -->
+        <section
+          v-if="topRecommended.length > 0"
+          aria-label="Projetos Recomendados"
+          class="px-6 py-4 border-b-2 border-black bg-gray-50 space-y-3"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-gray-900">
+                Projetos Recomendados (Top {{ topRecommended.length }})
+              </h2>
+              <p class="text-xs text-gray-600">
+                Passe o mouse para destacar as opções no formulário ou clique para aplicar.
+              </p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button
+              v-for="rec in topRecommended"
+              :key="rec.selectionId"
+              type="button"
+              class="text-left p-3 border-2 border-black bg-white hover:bg-amber-50 transition-colors flex flex-col justify-between gap-2"
+              :class="displayId === rec.selectionId ? 'ring-2 ring-black bg-amber-50' : ''"
+              @mouseenter="hoveredRec = rec"
+              @mouseleave="hoveredRec = null"
+              @focus="hoveredRec = rec"
+              @blur="hoveredRec = null"
+              @click="applyRecommendation(rec)"
+            >
+              <div>
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <span class="text-xs font-bold uppercase px-1.5 py-0.5 bg-black text-white">
+                    #{{ rec.rank }}
+                  </span>
+                  <span class="text-xs font-semibold text-gray-700">
+                    {{ Math.round(Math.max(0, rec.score.finalScore) * 100) }}%
+                  </span>
+                </div>
+                <p class="text-sm font-semibold text-gray-900 leading-snug">{{ rec.label }}</p>
+                <p class="text-xs text-gray-600 mt-1 line-clamp-2">{{ rec.explanation }}</p>
+              </div>
+              <div class="text-xs font-medium text-gray-800 pt-1 border-t border-gray-200">
+                R$ {{ rec.totalCost.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }} ·
+                {{ rec.totalArea.toFixed(1) }} m²
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- No-solution KBRS recovery banner -->
+        <div
+          v-else-if="recommendationResult?.noSolution"
+          class="mx-6 mt-4 p-4 border-2 border-amber-700 bg-amber-50 text-sm text-amber-950 space-y-2"
+        >
+          <p class="font-semibold">Nenhuma alternativa atende a todos os limites atuais.</p>
+          <ul class="list-disc pl-5 text-xs space-y-1">
+            <li v-for="(hint, idx) in recommendationResult.recoveryHints" :key="idx">{{ hint }}</li>
+          </ul>
+          <UiButton size="sm" variant="secondary" @click="relaxAdjustableLimits">
+            Remover limites ajustáveis (orçamento/área)
+          </UiButton>
+        </div>
+
         <OptionSelector
           :optionsData="option"
           :selectionsData="selections"
+          :highlightedGroups="hoveredRec?.relatedGroups ?? []"
+          :highlightedCombos="hoveredRec?.relatedCombos ?? []"
           v-model="selectedInfo"
-          class="h-full w-full"
+          class="flex-1 w-full"
         />
+      </div>
+
+      <!-- Conflict Reconciliation Modal -->
+      <div
+        v-if="savedDesignStore.syncStatus === 'CONFLICT' && savedDesignStore.conflictOnlineDesign"
+        role="dialog"
+        aria-modal="true"
+        class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+      >
+        <div class="bg-white border-2 border-black max-w-2xl w-full p-6 space-y-4 shadow-xl">
+          <h2 class="text-lg font-bold text-gray-900">
+            Versão online mais recente detectada
+          </h2>
+          <p class="text-sm text-gray-700">
+            Existe uma versão mais recente salva online (v{{
+              savedDesignStore.conflictOnlineDesign.version
+            }}). Compare abaixo e escolha como conciliar:
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div class="border border-gray-300 p-3 bg-gray-50 space-y-1">
+              <p class="font-bold uppercase text-gray-900">Sua cópia local</p>
+              <p>Opções: {{ selectedInfo.join(', ') || 'Nenhuma' }}</p>
+              <p>Atualizado: {{ savedDesignStore.localSnapshot?.updatedAt }}</p>
+            </div>
+            <div class="border border-black p-3 bg-amber-50 space-y-1">
+              <p class="font-bold uppercase text-gray-900">
+                Versão online (v{{ savedDesignStore.conflictOnlineDesign.version }})
+              </p>
+              <p>
+                Opções:
+                {{ savedDesignStore.conflictOnlineDesign.selectedCombos.join(', ') || 'Nenhuma' }}
+              </p>
+              <p>Atualizado: {{ savedDesignStore.conflictOnlineDesign.updatedAt }}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap justify-end gap-2 pt-2">
+            <UiButton variant="secondary" @click="useOnlineConflictVersion">
+              Usar versão online
+            </UiButton>
+            <UiButton variant="secondary" @click="saveConflictAsCopy">
+              Salvar local como cópia
+            </UiButton>
+            <UiButton @click="forceKeepLocalVersion">
+              Manter minha versão (sobrescrever)
+            </UiButton>
+          </div>
+        </div>
       </div>
 
       <!-- Fullscreen image viewer (mobile) -->
@@ -123,6 +264,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { UiButton } from '@cza/ui'
 import OptionSelector from '@/components/OptionSelector.vue'
 import ImageFullscreenViewer from '@/components/ImageFullscreenViewer.vue'
 import { useProjectsStore } from '@/stores/projects.ts'
@@ -130,6 +272,9 @@ import { storeToRefs } from 'pinia'
 import { useDataStore } from '@/stores/data.ts'
 import { fetchProtectedFileUrl } from '@/api/axios.ts'
 import { useTelemetryStore } from '@/stores/telemetry.ts'
+import { useRecommendationStore } from '@/stores/recommendation.ts'
+import { useSavedDesignStore } from '@/stores/savedDesign.ts'
+import type { RankedSelection } from '@cza/api/recommendations'
 
 const selectedInfo = ref<string[]>([])
 const displayId = ref<string>('')
@@ -148,6 +293,76 @@ const { currentProjectCustomization, currentProject } = storeToRefs(projectStore
 
 const dataStore = useDataStore()
 const telemetryStore = useTelemetryStore()
+const recommendationStore = useRecommendationStore()
+const savedDesignStore = useSavedDesignStore()
+const { topRecommended, recommendationResult } = storeToRefs(recommendationStore)
+const hoveredRec = ref<RankedSelection | null>(null)
+
+const applyRecommendation = (rec: RankedSelection) => {
+  selectedInfo.value = [...rec.relatedCombos]
+}
+
+const relaxAdjustableLimits = async () => {
+  recommendationStore.resetAdjustableLimits()
+  if (currentProject.value) {
+    await recommendationStore.fetchRecommendations(currentProject.value.id)
+  }
+}
+
+const buildCurrentDesignSnapshot = () => {
+  if (!currentProject.value) return null
+  const matched = selections.value.find((s) => s.id === displayId.value)
+  const selectedGroups = option.value
+    .filter((g) => g.combos.some((c) => selectedInfo.value.includes(c.associated)))
+    .map((g) => g.id)
+  return {
+    onlineDesignId: savedDesignStore.localSnapshot?.onlineDesignId ?? null,
+    projectId: currentProject.value.id,
+    name: `${currentProject.value.name} - Minha Customização`,
+    status: 'DRAFT',
+    version: savedDesignStore.localSnapshot?.version ?? 0,
+    selectionId: displayId.value || null,
+    selectedGroups,
+    selectedCombos: [...selectedInfo.value],
+    profileData: recommendationStore.buildRequest() as unknown as Record<string, unknown>,
+    totalCost: matched?.cost ?? currentProject.value.baseCost ?? null,
+    totalArea: matched?.area ?? currentProject.value.baseArea ?? null,
+  }
+}
+
+const saveLocalDesignCopy = () => {
+  const snap = buildCurrentDesignSnapshot()
+  if (snap) savedDesignStore.saveLocal(snap)
+}
+
+const syncDesignOnline = async () => {
+  const snap = buildCurrentDesignSnapshot()
+  if (snap && currentProject.value) {
+    await savedDesignStore.syncOnline(currentProject.value.id, snap, false)
+  }
+}
+
+const forceKeepLocalVersion = async () => {
+  if (currentProject.value) {
+    await savedDesignStore.resolveKeepLocalForce(currentProject.value.id)
+  }
+}
+
+const useOnlineConflictVersion = () => {
+  const online = savedDesignStore.resolveUseOnline()
+  if (online) {
+    selectedInfo.value = [...online.selectedCombos]
+  }
+}
+
+const saveConflictAsCopy = async () => {
+  if (currentProject.value) {
+    await savedDesignStore.resolveSaveAsCopy(
+      currentProject.value.id,
+      `${currentProject.value.name} (Cópia Local)`,
+    )
+  }
+}
 
 const option = computed(() => currentProjectCustomization.value?.groups ?? [])
 const selections = computed(() => currentProjectCustomization.value?.selections ?? [])
@@ -255,7 +470,16 @@ watch(selectedInfo, (newVal: string[]) => {
 })
 
 onMounted(() => {
-  telemetryStore.initSession()
+  telemetryStore.initSession(currentProject.value?.id)
+  if (currentProject.value) {
+    recommendationStore.restoreProfile(currentProject.value.id)
+    void recommendationStore.fetchRecommendations(currentProject.value.id)
+    const restored = savedDesignStore.loadLocal(currentProject.value.id)
+    if (restored && restored.selectedCombos.length > 0 && selectedInfo.value.length === 0) {
+      selectedInfo.value = [...restored.selectedCombos]
+    }
+    savedDesignStore.startPeriodicSnapshot(buildCurrentDesignSnapshot, 60000)
+  }
   window.addEventListener('resize', handleResize)
 
   // Watch for image panel going out of view to show floating pill (mobile)
@@ -277,7 +501,9 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  telemetryStore.submitSession()
+  void telemetryStore.submitSession(false)
+  telemetryStore.stopPeriodicPings()
+  savedDesignStore.stopPeriodicSnapshot()
   window.removeEventListener('resize', handleResize)
   imageObserver?.disconnect()
   if (imagePath.value) {

@@ -15,7 +15,17 @@ import {
   downloadProjectFile as downloadProjectFileRequest,
   fetchProtectedFileUrl as fetchProtectedFileUrlRequest,
 } from '@cza/api/files'
-import { createTelemetry as createTelemetryRequest } from '@cza/api/telemetry'
+import {
+  createTelemetry as createTelemetryRequest,
+  completeTelemetry as completeTelemetryRequest,
+} from '@cza/api/telemetry'
+import { evaluateProjectRecommendations as evaluateProjectRecommendationsRequest } from '@cza/api/recommendations'
+import {
+  fetchCustomerDesigns as fetchCustomerDesignsRequest,
+  createCustomerDesign as createCustomerDesignRequest,
+  updateCustomerDesign as updateCustomerDesignRequest,
+  deleteCustomerDesign as deleteCustomerDesignRequest,
+} from '@cza/api/designs'
 
 export {
   PUBLIC_ENDPOINTS,
@@ -37,6 +47,12 @@ export const fetchProjectSelections = fetchProjectSelectionsRequest.bind(null, a
 export const downloadProjectFile = downloadProjectFileRequest.bind(null, api)
 export const fetchProtectedFileUrl = fetchProtectedFileUrlRequest.bind(null, api)
 export const createTelemetry = createTelemetryRequest.bind(null, api)
+export const completeTelemetry = completeTelemetryRequest.bind(null, api)
+export const evaluateProjectRecommendations = evaluateProjectRecommendationsRequest.bind(null, api)
+export const fetchCustomerDesigns = fetchCustomerDesignsRequest.bind(null, api)
+export const createCustomerDesign = createCustomerDesignRequest.bind(null, api)
+export const updateCustomerDesign = updateCustomerDesignRequest.bind(null, api)
+export const deleteCustomerDesign = deleteCustomerDesignRequest.bind(null, api)
 
 export default api
 export const fetchAllTagsForProject = fetchAllTagsForProjectRequest.bind(null, api)
