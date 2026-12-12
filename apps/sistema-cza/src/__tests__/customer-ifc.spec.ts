@@ -35,6 +35,12 @@ vi.mock('@cza/ifc/plans', () => ({
   },
 }))
 vi.mock('@cza/ifc/capture', () => ({ createCapture: () => ({ capture: mocks.capture }) }))
+vi.mock('@cza/ifc/dimensions', () => ({
+  createDimensionControls: () => ({ overlay: ref(null), measuring: ref(false), snapping: ref(true), reset: vi.fn(), clearSelection: vi.fn() }),
+}))
+vi.mock('@cza/ifc/presentation', () => ({
+  createPresentationControls: () => ({ theme: ref('light'), hasRoof: ref(false), roofHidden: ref(false), setPlan: vi.fn() }),
+}))
 vi.mock('../api/axios', () => ({ fetchProtectedFileUrl: mocks.protectedUrl }))
 import { useCustomerIfc } from '../composables/useCustomerIfc'
 
@@ -101,6 +107,7 @@ describe('customer IFC workflow', () => {
     await adapter.loadProject('project', 'selection')
     expect(mocks.protectedUrl).toHaveBeenCalledWith('project', 'selection.ifc')
     expect(mocks.load).toHaveBeenCalledWith(bytes, 'selection.ifc')
+    expect(adapter.displayedProjectSelection.value).toEqual({ projectId: 'project', selectionId: 'selection' })
     const imported = adapter.loadFromFile()
     const localBytes = new Uint8Array([4, 5]).buffer
     Object.defineProperty(input!, 'files', {
@@ -109,6 +116,7 @@ describe('customer IFC workflow', () => {
     input!.dispatchEvent(new Event('change'))
     await imported
     expect(mocks.load).toHaveBeenLastCalledWith(localBytes, 'local.ifc')
+    expect(adapter.displayedProjectSelection.value).toBeNull()
     adapter.downloadFile()
     expect(downloads).toEqual([{ href: 'blob:original', name: 'selection.ifc' }])
     expect(revoke).not.toHaveBeenCalledWith('blob:original')

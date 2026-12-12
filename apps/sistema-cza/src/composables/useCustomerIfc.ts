@@ -3,6 +3,8 @@ import { reinforcedEntityExclusions } from '@cza/ifc/core'
 import { createCameraControls } from '@cza/ifc/camera'
 import { createPlanControls } from '@cza/ifc/plans'
 import { createCapture } from '@cza/ifc/capture'
+import { createDimensionControls } from '@cza/ifc/dimensions'
+import { createPresentationControls } from '@cza/ifc/presentation'
 import { useIfcState, useIfcViewer } from '@cza/ifc/vue'
 import { fetchProtectedFileUrl } from '@/api/axios'
 
@@ -12,14 +14,23 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
     excludedCategories: reinforcedEntityExclusions,
     bounds: 'all',
   })
-  createCameraControls(viewer)
+  const camera = createCameraControls(viewer)
   const levels = createPlanControls(viewer)
   const sharedPlans = useIfcState(levels.plans)
   const images = createCapture(viewer)
+  const dimensions = createDimensionControls(viewer)
+  const presentation = createPresentationControls(viewer)
+  const theme = useIfcState(presentation.theme)
+  const hasRoof = useIfcState(presentation.hasRoof)
+  const roofHidden = useIfcState(presentation.roofHidden)
+  const overlay = useIfcState(dimensions.overlay)
+  const measuring = useIfcState(dimensions.measuring)
+  const snapping = useIfcState(dimensions.snapping)
   const busy = ref(false)
   const error = ref('')
   const originalAsset = ref<{ url: string; name: string } | null>(null)
   const captureName = ref('modelo')
+  const displayedProjectSelection = ref<{ projectId: string; selectionId: string } | null>(null)
   let generation = 0
   let closed = false
   let request: AbortController | undefined
@@ -37,6 +48,7 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
     request = new AbortController()
     const signal = request.signal
     releaseAsset()
+    displayedProjectSelection.value = null
     error.value = ''
     busy.value = true
     captureName.value = selectionId || 'modelo'
@@ -58,6 +70,7 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
       const published = await viewer.load(bytes, `${selectionId}.ifc`)
       if (!published || closed || ticket !== generation) return
       originalAsset.value = { url: candidateUrl, name: `${selectionId}.ifc` }
+      displayedProjectSelection.value = { projectId, selectionId }
       candidateUrl = undefined // ownership transferred to originalAsset
     } catch {
       if (!closed && ticket === generation)
@@ -90,6 +103,7 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
       if (!file || closed) return
       const bytes = await file.arrayBuffer()
       if (closed) return
+      displayedProjectSelection.value = null
       await viewer.load(bytes, file.name)
       // Deliberately retain the server asset for “Exportar Modelo”.
     } catch {
@@ -114,6 +128,7 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
     busy.value = true
     error.value = ''
     try {
+      dimensions.clearSelection()
       const file = await images.capture(captureName.value, {
         colors: 'model',
         framing: 'origin-scaled',
@@ -162,11 +177,33 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
     ),
     canCapture: computed(() => state.value.status === 'ready' && !busy.value),
     canDownload: computed(() => originalAsset.value !== null),
+    displayedProjectSelection,
+    theme: computed(() => theme.value),
+    hasRoof: computed(() => hasRoof.value),
+    roofHidden: computed(() => roofHidden.value),
+    overlay: computed(() => overlay.value),
+    measuring: computed(() => measuring.value),
+    snapping: computed(() => snapping.value),
+    setTheme: presentation.setTheme,
+    fitToScreen: () => navigate(camera.fitToScreen),
+    toggleRoof: () => navigate(async () => { dimensions.reset(); await presentation.toggleRoof() }),
+    toggleMeasurement: dimensions.toggleMeasurement,
+    setSnapping: dimensions.setSnapping,
+    clearMeasurement: dimensions.clearMeasurement,
+    clearSelection: dimensions.clearSelection,
     loadProject,
     loadFromFile,
     downloadFile,
     captureView,
-    selectPlan: (id: string) => navigate(() => levels.selectPlan(id)),
-    resetPlanView: () => navigate(levels.resetPlanView),
+    selectPlan: (id: string) => navigate(async () => {
+      dimensions.reset()
+      await levels.selectPlan(id)
+      presentation.setPlan(true)
+    }),
+    resetPlanView: () => navigate(async () => {
+      dimensions.reset()
+      await levels.resetPlanView()
+      presentation.setPlan(false)
+    }),
   }
 }

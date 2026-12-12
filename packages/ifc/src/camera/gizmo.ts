@@ -3,6 +3,11 @@
 import * as THREE from 'three'
 import { SimpleWorld } from '@thatopen/components'
 
+const gizmoHitTests = new WeakMap<HTMLCanvasElement, (x: number, y: number) => boolean>()
+export function isGizmoPointer(canvas: HTMLCanvasElement, x: number, y: number) {
+  return gizmoHitTests.get(canvas)?.(x, y) ?? false
+}
+
 export function setupGizmo(world: SimpleWorld): () => void {
   // Declare variables to store the current viewport bounds in canvas top-left coordinates
   let currentViewportLeft_tl = 0 // tl = top-left
@@ -248,7 +253,6 @@ export function setupGizmo(world: SimpleWorld): () => void {
       const size = canvasSize.y * relativeGizmoScale
       const margin = canvasSize.y * relativeMargin
 
-      //console.log({ canvasSize, pixelRatio, size, margin })
 
       // === Calculate and Store the current viewport bounds in canvas top-left coordinates ===
       const viewportLeft_bl = canvasSize.x - size - margin // Left edge in THREE.js (lower-left)
@@ -329,14 +333,6 @@ export function setupGizmo(world: SimpleWorld): () => void {
 
     const mouse = new THREE.Vector2()
 
-    console.log(controls)
-
-    const removeClickAlign = _setupGizmoClickAlign(
-      renderer,
-      controls,
-      faceState,
-    )
-
     let highlightedFaceIndex: number = -1
     let originalFaceMaterial: THREE.Material | null = null
 
@@ -346,15 +342,12 @@ export function setupGizmo(world: SimpleWorld): () => void {
       opacity: 0.7,
     })
 
-    // Marker sphere to visualize hit
-    const marker = new THREE.Mesh(
-      new THREE.SphereGeometry(0.01, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0xff0000 }),
-    )
-    marker.visible = false
-    scene.add(marker)
-
     const domElement = renderer.domElement
+    gizmoHitTests.set(domElement, (x, y) => {
+      const rect = domElement.getBoundingClientRect()
+      return x - rect.left >= currentViewportLeft_tl && x - rect.left < currentViewportRight_tl &&
+        y - rect.top >= currentViewportTop_tl && y - rect.top < currentViewportBottom_tl
+    })
 
     const onMouseMove = (event: MouseEvent) => {
       const rect = domElement.getBoundingClientRect()
@@ -391,7 +384,6 @@ export function setupGizmo(world: SimpleWorld): () => void {
               highlightedFaceIndex = -1
               originalFaceMaterial = null
             }
-            marker.visible = false
             faceState.isIntersecting = false
             faceState.faceIndex = -1
             return
@@ -419,13 +411,8 @@ export function setupGizmo(world: SimpleWorld): () => void {
                 highlightMaterial
             }
 
-            // Move and show marker
-            marker.position.copy(intersect.point)
-            marker.visible = true
           }
         } else {
-          console.log('outside the viewport')
-
           // No intersection
           if (highlightedFaceIndex !== -1 && originalFaceMaterial) {
             ;(cube.material as THREE.Material[])[highlightedFaceIndex] =
@@ -436,7 +423,6 @@ export function setupGizmo(world: SimpleWorld): () => void {
             faceState.faceIndex = -1
           }
 
-          marker.visible = false
         }
       } else {
         faceState.isIntersecting = false
@@ -449,26 +435,23 @@ export function setupGizmo(world: SimpleWorld): () => void {
           originalFaceMaterial = null
         }
 
-        marker.visible = false
       }
     }
 
     // Pointer events only update highlighting. Rendering here would use the
     // main canvas viewport (or a capture target); the overlay pass owns drawing.
     domElement.addEventListener('mousemove', onMouseMove)
+    const removeClickAlign = _setupGizmoClickAlign(renderer, controls, faceState, onMouseMove)
 
     return () => {
       domElement.removeEventListener('mousemove', onMouseMove)
+      gizmoHitTests.delete(domElement)
       if (highlightedFaceIndex !== -1 && originalFaceMaterial) {
         ;(cube.material as THREE.Material[])[highlightedFaceIndex] =
           originalFaceMaterial
       }
       removeClickAlign()
       highlightMaterial.dispose()
-      marker.geometry.dispose()
-      marker.material.dispose()
-      scene.remove(marker)
-      console.log('Gizmo highlighting event listener removed.')
     }
   }
 
@@ -476,22 +459,22 @@ export function setupGizmo(world: SimpleWorld): () => void {
     renderer: THREE.WebGLRenderer,
     controls: any,
     faceState: FaceState,
+    refreshHover: (event: MouseEvent) => void,
   ): () => void {
     const domElement = renderer.domElement
 
     const faceDirections: Record<number, THREE.Vector3> = {
       0: new THREE.Vector3(1, 0, 0), // RIGHT
       1: new THREE.Vector3(-1, 0, 0), // LEFT
-      2: new THREE.Vector3(0, 1, 0), // TOP
-      3: new THREE.Vector3(0, -1, 0), // BOTTOM
+      2: new THREE.Vector3(0, 1, 0.0001), // TOP
+      3: new THREE.Vector3(0, -1, 0.0001), // BOTTOM
       4: new THREE.Vector3(0, 0, 1), // FRONT
       5: new THREE.Vector3(0, 0, -1), // BACK
     }
 
-    const onClick = () => {
+    const onClick = (event: MouseEvent) => {
+      refreshHover(event)
       if (!faceState.isIntersecting || faceState.faceIndex === null) return
-
-      console.log(faceState)
 
       const materialIndex = Math.floor(faceState.faceIndex / 2)
       const dir = faceDirections[materialIndex]
@@ -529,7 +512,6 @@ export function setupGizmo(world: SimpleWorld): () => void {
 
     return () => {
       domElement.removeEventListener('click', onClick)
-      console.log('Gizmo face click-to-align removed')
     }
   }
 }
