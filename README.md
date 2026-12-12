@@ -1,138 +1,104 @@
 # Project CZA
 
-Monorepo da plataforma CZA BIM/IFC: painel administrativo, editor de configuração IFC e aplicativo do sistema para o usuário final. Desenvolvido com [Turborepo](https://turbo.build/), [Vue 3](https://vuejs.org/), [Vite](https://vite.dev/) e [TypeScript](https://www.typescriptlang.org/).
+Monorepo da plataforma CZA BIM/IFC: painel administrativo/analítico, editor de catálogos IFC e aplicativo da jornada de personalização do cliente. Desenvolvido com [Turborepo](https://turbo.build/), [Vue 3](https://vuejs.org/), [Vite 7](https://vite.dev/), [TypeScript 5.9](https://www.typescriptlang.org/) e [pnpm workspaces](https://pnpm.io/).
 
 ## O que há no repositório
 
-| App | Descrição |
-|-----|-----------|
-| **dashboard-cza** | Painel administrativo: usuários, projetos, convites, recuperação de senha e analytics. |
-| **editor-cza** | Editor de configuração IFC/BIM: carregar modelos IFC, editar grupos/combos/plantas, config em JSON e visualizador 3D. |
-| **sistema-cza** | Fluxo para o usuário final: seleção de projeto (preflight), opções e editor; inclui testes E2E (Cypress) e unitários (Vitest). |
+### Apps (`apps/`)
 
-Todos os apps são frontends SPA em Vue 3 que se comunicam com uma API backend compartilhada (autenticação JWT, REST). Os apps de editor usam [That Open Components](https://thatopen.com/) e [web-ifc](https://github.com/ThatOpen/web-ifc) para carregar IFC e exibir o 3D.
+| App | Porta local | Descrição |
+| --- | --- | --- |
+| **dashboard-cza** | `http://localhost:5173` | Setup inicial do administrador, gestão de usuários/projetos/convites (registro somente por convite no Alpha), analytics de telemetria e painel **ARM** sob demanda. |
+| **editor-cza** | `http://localhost:5174` | Editor de catálogos IFC/BIM: upload de modelos IFC/imagens, edição de grupos, opções, combinações, tags/restrições KBRS, validação pré-publicação e estado publicado vs. rascunho local. |
+| **sistema-cza** | `http://localhost:5176` | Jornada do cliente: perfil e restrições **KBRS**, **Top 3 Projetos Recomendados** (CBR com pesos configuráveis no backend e destaque dinâmico no formulário), visualização 2D/3D IFC, projetos salvos versionados (cópia local + snapshot periódico + conciliação de conflito) e conclusão idempotente. |
+
+### Pacotes compartilhados (`packages/`)
+
+| Pacote | Descrição |
+| --- | --- |
+| **@cza/api** | Contratos tipados e clientes Axios compartilhados (autenticação/refresh, projetos, customização, recomendações KBRS/CBR, projetos salvos, telemetria e ARM). |
+| **@cza/ifc** | Motor de carregamento, captura, área e visualização IFC/3D baseado em That Open Components, `web-ifc` e `three`. |
+| **@cza/ui** | Biblioteca de componentes Vue reutilizáveis e design tokens (`@cza/ui/styles.css`). |
 
 ## Pré-requisitos
 
-- **Node.js** ≥ 22
-- **pnpm** 9.x (ver `package.json` na raiz → `packageManager`)
+- **Node.js** 24.x (ver `.nvmrc`; mínimo `>=22`)
+- **pnpm** `9.0.0` (ver `packageManager` em `package.json`)
+- Backend **`cza_terminal`** rodando em `http://localhost:8080` (ou modo demonstração)
 
-## Configuração
+## Instalação
 
 ```bash
-# Instalar dependências (na raiz do repositório)
 pnpm install
 ```
 
 ## Variáveis de ambiente
 
-### Modo demonstração
+Cada app utiliza:
 
-Execute `pnpm dev:demo` ou gere os três apps com `pnpm build:demo`.
-Também é possível definir `VITE_DEMO_MODE=true` no ambiente do Vite antes de
-iniciar ou compilar o app. Os dados vêm de
-[`packages/api/src/demo/seed.json`](packages/api/src/demo/seed.json); alterações e
-uploads ficam apenas na memória da página e são apagados ao recarregar.
-Cada app/aba mantém sua própria cópia. Veja [configuração e detalhes](packages/api/DEMO.md).
+| Variável | Descrição | Exemplo local |
+| --- | --- | --- |
+| `VITE_BASE_API_PATH` | URL base da API backend (`cza_terminal`) | `http://localhost:8080` |
+| `VITE_DEMO_MODE` | Ativa o modo demonstração em memória (`true` ou `false`; **obrigatório `false` em produção**) | `false` |
 
-Cada app que chama a API espera:
+### Modo demonstração (sem backend)
 
-| Variável | Descrição |
-|----------|------------|
-| `VITE_BASE_API_PATH` | URL base da API do backend (ex.: `https://api.exemplo.com`) |
+Execute `pnpm dev:demo` ou gere o build com `pnpm build:demo`. Os dados vêm de [`packages/api/src/demo/seed.json`](packages/api/src/demo/seed.json) em memória (veja [`packages/api/DEMO.md`](packages/api/DEMO.md)). Em produção (`VITE_DEMO_MODE=false`), dados estáticos de demonstração nunca substituem respostas reais da API.
 
-Crie um arquivo `.env` (ou `.env.local`) na pasta do app ou na raiz, conforme necessário. Exemplo:
+## Execução local
 
-```env
-VITE_BASE_API_PATH=http://localhost:8080
-```
-
-Variáveis do backend referenciadas no Turbo (para uso futuro/backend): `DB_NAME`, `PORT`, `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_EXPIRES`, `JWT_REFRESH_EXPIRES`, etc.
-
-## Scripts
-
-Na **raiz do repositório**:
-
-| Comando            | Descrição                                               |
-|--------------------|---------------------------------------------------------|
-| `pnpm turbo dev`   | Subir todos os apps em modo de desenvolvimento (Turbo). |
-| `pnpm turbo build` | Fazer o build de todos os apps.                         |
-| `pnpm lint`        | Rodar lint em todos os apps.                            |
-| `pnpm format`      | Formatar o código com Prettier.                         |
-| `pnpm check-types` | Verificar tipos em todos os apps.                       |
-
-Para rodar apenas um app:
+Subir os três apps em paralelo:
 
 ```bash
-pnpm dev --filter=dashboard-cza
-pnpm dev --filter=editor-cza
-pnpm dev --filter=sistema-cza
+pnpm --parallel --filter dashboard-cza --filter editor-cza --filter sistema-cza run dev
 ```
 
-Ou a partir da pasta do app:
+Ou subir um app individual:
 
 ```bash
-cd apps/dashboard-cza && pnpm dev
-cd apps/editor-cza   && pnpm dev
-cd apps/sistema-cza && pnpm dev
+pnpm --filter dashboard-cza run dev   # http://localhost:5173
+pnpm --filter editor-cza run dev      # http://localhost:5174
+pnpm --filter sistema-cza run dev     # http://localhost:5176
 ```
 
-### Apenas em sistema-cza (A SER IMPLEMENTADO)
+### Fluxo rápido de validação local (com `cza_terminal` + PostgreSQL)
 
-- `pnpm test:unit` — testes unitários (Vitest)
-- `pnpm test:e2e:dev` — testes E2E com Cypress contra o servidor de desenvolvimento
-- `pnpm test:e2e` — testes E2E contra o build de produção (`pnpm build` e depois preview)
+1. Acesse `http://localhost:5173/setup` para criar o administrador inicial (bloqueia permanentemente após o primeiro setup).
+2. No `dashboard-cza`, crie um projeto e gere convites (compartilhe o link manualmente).
+3. No `editor-cza`, cadastre grupos, opções, combinações e tags/restrições KBRS e publique o catálogo.
+4. No `sistema-cza`, percorra a jornada do cliente (KBRS → Top 3 Projetos Recomendados → salvamento versionado → validação/conclusão).
+5. No `dashboard-cza`, abra o painel **ARM** e execute uma análise sob demanda sobre as sessões persistidas.
 
-## Estrutura do projeto
+## Scripts de verificação e build
 
-```
-project-cza/
-├── apps/
-│   ├── dashboard-cza/    # Interface administrativa
-│   ├── editor-cza/       # Editor de config IFC
-│   └── sistema-cza/      # App para o usuário final + testes
-├── package.json          # Scripts da raiz, Turbo, Prettier
-├── pnpm-workspace.yaml   # apps/*, packages/*
-├── turbo.json            # Tarefas e env do Turbo
-└── README.md
-```
+Na raiz do repositório:
 
-Cada app segue uma estrutura parecida:
+| Comando | Descrição |
+| --- | --- |
+| `pnpm -r --if-present run test:unit` | Executa todos os testes unitários Vitest em todos os pacotes e apps. |
+| `pnpm -r --if-present run build` | Compila os builds de produção de todos os apps e pacotes. |
+| `pnpm -r --if-present run type-check` | Executa verificação de tipos (`vue-tsc`) nos apps. |
+| `pnpm --filter @cza/api run check-types` | Executa `tsc --noEmit` no pacote `@cza/api`. |
+| `pnpm format` | Formata o código com Prettier. |
 
-- `src/api/` — Instância do Axios e funções de API
-- `src/components/` — Componentes Vue
-- `src/router/` — Vue Router e guards de autenticação
-- `src/stores/` — Stores Pinia (ex.: auth, projects)
-- `src/views/` — Views das rotas
-- `src/types/` — Tipos TypeScript compartilhados
+### Testes E2E (Cypress em `sistema-cza`)
 
-## Stack do projeto
+- `pnpm --filter sistema-cza run test:e2e:dev` — executa [`apps/sistema-cza/cypress/e2e/alpha-acceptance.cy.ts`](apps/sistema-cza/cypress/e2e/alpha-acceptance.cy.ts) contra o servidor de dev.
+- `pnpm --filter sistema-cza run test:e2e` — executa contra o build de produção (`preview`).
 
-- **Monorepo:** Turborepo, pnpm workspaces
-- **Frontend:** Vue 3, Vue Router, Pinia, TypeScript, Vite
-- **Estilos:** Tailwind CSS v4
-- **Editor/IFC:** That Open Components, web-ifc, Three.js
-- **Dashboard:** Chart.js, Axios
-- **Testes (sistema-cza):** Vitest, Cypress
-- **CI:** GitHub Actions (ex.: Qodana code quality)
-- **Deploy:** Configuração Vercel por app (`vercel.json`)
+## Autenticação e segurança no navegador
 
-## Autenticação
+- Tokens de acesso JWT curtos enviados via `Authorization: Bearer <accessToken>`.
+- Refresh tokens opacos em cookie `HttpOnly` (`SameSite=Lax`, `Path=/api/auth/v1`) com `withCredentials: true`, rotação de sessão e proteção CSRF (`X-Requested-With`).
+- Rotas protegidas usam `meta: { requiresAuth: true }` com redirecionamento automático para `/login`.
 
-Os apps usam tokens JWT de acesso e de refresh. O cliente de API (Axios):
+## Documentação relacionada
 
-- Envia `Authorization: Bearer <accessToken>` nas requisições
-- Em resposta 401, renova o token (e enfileira requisições em andamento)
-- Usa cookies para o refresh quando o backend exige (`withCredentials: true`)
-
-Rotas protegidas usam `meta: { requiresAuth: true }` e um guard global `beforeEach` que redireciona para a tela de login quando o usuário não está autenticado.
+- `../ALPHA_IMPLEMENTATION_PLAN.md` — escopo e acompanhamento do plano Alpha.
+- `../DEPLOYMENT.md` — guia de deploy (Public Hosted e Self-Hosted Enterprise), backup, restore e rollback.
+- `../DEPENDENCY_BASELINE_MATRIX.md` — matriz de dependências auditadas.
+- [`DESIGN_UNIFICATION.md`](DESIGN_UNIFICATION.md) — rastreamento de unificação visual com `@cza/ui`.
 
 ## Licença
 
 Privado. Ver configurações do repositório.
-
-## Shared UI
-
-Reusable Vue components and design tokens live in [`packages/ui`](packages/ui/README.md), published within the workspace as `@cza/ui`. All three apps consume the package on eligible screens. Import components from `@cza/ui` and opt in to styling with `@cza/ui/styles.css`; keep application stores, APIs, routes, and business workflows in their apps. Both EditorView screens remain excluded.
-
-Track rollout and screen exclusions in [DESIGN_UNIFICATION.md](DESIGN_UNIFICATION.md).
