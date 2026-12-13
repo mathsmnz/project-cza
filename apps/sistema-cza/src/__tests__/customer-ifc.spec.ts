@@ -5,6 +5,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 const mocks = vi.hoisted(() => ({
   initialize: vi.fn(),
   load: vi.fn(),
+  attach: vi.fn(),
   protectedUrl: vi.fn(),
   capture: vi.fn(),
   selectPlan: vi.fn(),
@@ -13,6 +14,9 @@ const mocks = vi.hoisted(() => ({
   planOptions: vi.fn(),
 }))
 vi.mock('@cza/ifc/core', () => ({ reinforcedEntityExclusions: [1, 2, 3] }))
+vi.mock('@cza/ifc/spaces/explorer', () => ({
+  createSpaceExplorer: () => ({ attach: mocks.attach, state: ref({ regions: [] }) }),
+}))
 vi.mock('@cza/ifc/vue', () => ({
   useIfcState: (value: any) => value,
   useIfcViewer: (_container: unknown, options: unknown) => {
@@ -23,7 +27,25 @@ vi.mock('@cza/ifc/vue', () => ({
     }
   },
 }))
-vi.mock('@cza/ifc/camera', () => ({ createCameraControls: vi.fn() }))
+vi.mock('@cza/ifc/camera', () => ({
+  createCameraControls: () => ({
+    gizmoSnap: ref(false),
+    projection: ref('Perspective'),
+    autoOrtho: ref(false),
+    canGoBack: ref(false),
+    isRolled: ref(false),
+    setGizmoSnap: vi.fn(),
+    setAutoOrtho: vi.fn(),
+    setProjection: vi.fn(),
+    setIsometric: vi.fn(),
+    focusTarget: vi.fn(),
+    alignPerpendicular: vi.fn(),
+    goBack: vi.fn(),
+    goHome: vi.fn(),
+    resetUp: vi.fn(),
+    fitToScreen: vi.fn(),
+  }),
+}))
 vi.mock('@cza/ifc/plans', () => ({
   createPlanControls: (_viewer: unknown, options: unknown) => {
     mocks.planOptions(options)
@@ -36,10 +58,26 @@ vi.mock('@cza/ifc/plans', () => ({
 }))
 vi.mock('@cza/ifc/capture', () => ({ createCapture: () => ({ capture: mocks.capture }) }))
 vi.mock('@cza/ifc/dimensions', () => ({
-  createDimensionControls: () => ({ overlay: ref(null), measuring: ref(false), snapping: ref(true), reset: vi.fn(), clearSelection: vi.fn() }),
+  createDimensionControls: () => ({
+    overlay: ref(null),
+    selectedTarget: ref(null),
+    measuring: ref(false),
+    snapping: ref(true),
+    reset: vi.fn(),
+    clearSelection: vi.fn(),
+  }),
 }))
 vi.mock('@cza/ifc/presentation', () => ({
-  createPresentationControls: () => ({ theme: ref('light'), hasRoof: ref(false), roofHidden: ref(false), setPlan: vi.fn() }),
+  createPresentationControls: () => ({
+    theme: ref('light'),
+    hasRoof: ref(false),
+    roofHidden: ref(false),
+    xray: ref(false),
+    orientation: ref({ kind: 'project', northXZ: [0, -1], projectNorthXZ: [0, -1], angleDeg: 0, hasTrueNorth: false, label: 'Norte de projeto' }),
+    setTheme: vi.fn(),
+    toggleXray: vi.fn(),
+    setPlan: vi.fn(),
+  }),
 }))
 vi.mock('../api/axios', () => ({ fetchProtectedFileUrl: mocks.protectedUrl }))
 import { useCustomerIfc } from '../composables/useCustomerIfc'
@@ -107,6 +145,7 @@ describe('customer IFC workflow', () => {
     await adapter.loadProject('project', 'selection')
     expect(mocks.protectedUrl).toHaveBeenCalledWith('project', 'selection.ifc')
     expect(mocks.load).toHaveBeenCalledWith(bytes, 'selection.ifc')
+    expect(mocks.attach).toHaveBeenCalledWith(bytes, 'selection.ifc')
     expect(adapter.displayedProjectSelection.value).toEqual({ projectId: 'project', selectionId: 'selection' })
     const imported = adapter.loadFromFile()
     const localBytes = new Uint8Array([4, 5]).buffer
@@ -116,6 +155,7 @@ describe('customer IFC workflow', () => {
     input!.dispatchEvent(new Event('change'))
     await imported
     expect(mocks.load).toHaveBeenLastCalledWith(localBytes, 'local.ifc')
+    expect(mocks.attach).toHaveBeenLastCalledWith(localBytes, 'local.ifc')
     expect(adapter.displayedProjectSelection.value).toBeNull()
     adapter.downloadFile()
     expect(downloads).toEqual([{ href: 'blob:original', name: 'selection.ifc' }])
@@ -137,6 +177,18 @@ describe('customer IFC workflow', () => {
     expect(downloads).toEqual([{ href: 'blob:image', name: 'selection.png' }])
     expect(mocks.selectPlan).toHaveBeenCalledWith('ground')
     expect(mocks.resetPlanView).toHaveBeenCalled()
+  })
+
+  it('fits the plan with identified rooms and restores the customer framing in 3D', async () => {
+    const { adapter } = open()
+    await adapter.loadProject('project', 'selection')
+    await adapter.selectPlan('ground')
+    Object.assign(adapter.spaces.state.value, { regions: [{ id: 'room' }] })
+    await adapter.captureView()
+    expect(mocks.capture).toHaveBeenLastCalledWith('selection', expect.objectContaining({ framing: 'tight-bounds' }))
+    await adapter.resetPlanView()
+    await adapter.captureView()
+    expect(mocks.capture).toHaveBeenLastCalledWith('selection', expect.objectContaining({ framing: 'origin-scaled' }))
   })
 
   it('treats picker cancellation as a no-op and releases the busy guard', async () => {

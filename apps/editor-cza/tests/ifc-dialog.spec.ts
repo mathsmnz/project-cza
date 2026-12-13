@@ -5,6 +5,7 @@ import { ref } from 'vue'
 const mocks = vi.hoisted(() => ({
   initialize: vi.fn(),
   load: vi.fn(),
+  attach: vi.fn(),
   dispose: vi.fn(),
   upload: vi.fn(),
   protectedUrl: vi.fn(),
@@ -14,6 +15,13 @@ const mocks = vi.hoisted(() => ({
   resetPlanView: vi.fn(),
 }))
 vi.mock('@cza/ifc/core', () => ({ architecturalEntityExclusions: [] }))
+vi.mock('@cza/ifc/spaces/explorer', () => ({
+  createSpaceExplorer: () => ({
+    attach: mocks.attach, close: vi.fn(), mark: vi.fn(), context: vi.fn(),
+    available: { value: false, subscribe: () => () => {} },
+    state: { value: { status: 'idle', regions: [] }, subscribe: () => () => {} },
+  }),
+}))
 vi.mock('@cza/ifc/vue', () => ({
   useIfcState: (source: any) => source,
   useIfcViewer: () => ({
@@ -22,7 +30,27 @@ vi.mock('@cza/ifc/vue', () => ({
   }),
 }))
 vi.mock('@cza/ifc/camera', () => ({
-  createCameraControls: () => ({ resetCamera: vi.fn(), fitToScreen: vi.fn() }),
+  createCameraControls: () => ({
+    gizmoSnap: ref(false),
+    projection: ref('Perspective'),
+    autoOrtho: ref(false),
+    canGoBack: ref(false),
+    isRolled: ref(false),
+    hasCustomHome: ref(false),
+    savedViews: ref([]),
+    resetCamera: vi.fn(),
+    focusTarget: vi.fn(),
+    fitToScreen: vi.fn(),
+    goHome: vi.fn(),
+    goBack: vi.fn(),
+    resetUp: vi.fn(),
+    setProjection: vi.fn(),
+    setIsometric: vi.fn(),
+    setCustomHome: vi.fn(() => true),
+    clearCustomHome: vi.fn(),
+    saveView: vi.fn(() => ({ id: 'view-1', name: 'Vista 1' })),
+    applySavedView: vi.fn(),
+  }),
 }))
 vi.mock('@cza/ifc/plans', () => ({
   createPlanControls: () => ({
@@ -95,6 +123,7 @@ describe('configuration IFC workflow adapter', () => {
     expect(mocks.protectedUrl).toHaveBeenCalledWith('project-id', 'selection-id.ifc')
     expect(fetched).toHaveBeenCalledTimes(1)
     expect(mocks.load).toHaveBeenCalledWith(bytes, 'selection-id.ifc')
+    expect(mocks.attach).toHaveBeenCalledWith(bytes, 'selection-id.ifc')
     expect(wrapper.emitted('area-calculated')).toEqual([[42]])
     await click(wrapper, 'Salvar IFC')
     const [file, project] = mocks.upload.mock.calls[0]!

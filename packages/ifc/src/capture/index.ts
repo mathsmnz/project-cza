@@ -236,6 +236,10 @@ export function createCapture(viewer: IfcViewer) {
         false,
       )
       camera.copy(cameraSnapshot as any)
+      // fitToSphere also updates the controls' zoom target. Without restoring
+      // it the next frame overrides the orthographic camera snapshot.
+      if (camera instanceof THREE.OrthographicCamera)
+        void world.camera.controls.zoomTo(cameraSnapshot.zoom, false)
       camera.updateProjectionMatrix()
       for (const [fragment, ids] of originallyHidden) {
         fragment.setVisibility(true)

@@ -92,13 +92,6 @@ Na raiz do repositório:
 - Refresh tokens opacos em cookie `HttpOnly` (`SameSite=Lax`, `Path=/api/auth/v1`) com `withCredentials: true`, rotação de sessão e proteção CSRF (`X-Requested-With`).
 - Rotas protegidas usam `meta: { requiresAuth: true }` com redirecionamento automático para `/login`.
 
-## Documentação relacionada
-
-- `../ALPHA_IMPLEMENTATION_PLAN.md` — escopo e acompanhamento do plano Alpha.
-- `../DEPLOYMENT.md` — guia de deploy (Public Hosted e Self-Hosted Enterprise), backup, restore e rollback.
-- `../DEPENDENCY_BASELINE_MATRIX.md` — matriz de dependências auditadas.
-- [`DESIGN_UNIFICATION.md`](DESIGN_UNIFICATION.md) — rastreamento de unificação visual com `@cza/ui`.
-
 ## Licença
 
 Privado. Ver configurações do repositório.

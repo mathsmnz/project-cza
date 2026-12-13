@@ -51,6 +51,41 @@ export function orientedBounds(vertices: Vector3[]) {
   return { axes, ranges: axes.map(axis => range(vertices, axis)) }
 }
 
+export function horizontalHullArea(vertices: Vector3[]): number {
+  const hull = horizontalHull(vertices)
+  if (hull.length < 3) return 0
+  let sum = 0
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i]!
+    const b = hull[(i + 1) % hull.length]!
+    sum += a.x * b.z - b.x * a.z
+  }
+  return Math.abs(sum) * 0.5
+}
+
+/**
+ * Assesses whether a horizontal element (e.g. slab) is close enough to a clean rectangle
+ * for bounding-box Length and Width to be unambiguous. Irregular shapes (L-shapes, notches,
+ * polygons) return `regular: false` so ambiguous Length/Width dimensions can be omitted.
+ */
+export function assessHorizontalRegularity(
+  vertices: Vector3[],
+  bounds: ReturnType<typeof orientedBounds>,
+  upwardSurfaceArea?: number,
+): { regular: boolean; fillRatio: number } {
+  const length = bounds.ranges[0]?.length ?? 0
+  const width = bounds.ranges[2]?.length ?? 0
+  const obbArea = length * width
+  if (obbArea <= 1e-6) return { regular: false, fillRatio: 0 }
+  const hullArea = horizontalHullArea(vertices)
+  const hullRatio = hullArea / obbArea
+  const fillRatio = upwardSurfaceArea !== undefined && upwardSurfaceArea > 1e-4
+    ? upwardSurfaceArea / obbArea
+    : hullRatio
+  const regular = hullRatio >= 0.92 && fillRatio >= 0.88 && fillRatio <= 1.12
+  return { regular, fillRatio }
+}
+
 export interface DimensionLine extends DimensionValue {
   first: ScreenPoint
   second: ScreenPoint

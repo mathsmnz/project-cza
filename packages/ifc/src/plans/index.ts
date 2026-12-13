@@ -11,11 +11,13 @@ export function createPlanControls(viewer: IfcViewer) {
   const ctx = contextOf(viewer)
   const plans = ctx.components.get(OBCF.Plans)
   const reactivePlansList = signal<Plan[]>([])
+  let firstPlan = true
   async function _planManager() {
     const { world, model, components, fragments, classifier, highlighter } = ctx
     if (!world) return
     plans.world = world
     await plans.generate(model)
+    firstPlan = true
 
     if (ctx.isCurrent())
       reactivePlansList.value = plans.list.map(({ id, name }) => ({ id, name }))
@@ -44,6 +46,33 @@ export function createPlanControls(viewer: IfcViewer) {
     world.scene.three.background = new THREE.Color('white')
     const plansComponent = world.components.get(OBCF.Plans)
     await plansComponent.goTo(plan.id)
+    if (firstPlan) {
+      // Origin normalization follows the first IFC mesh, not the floor centre.
+      const center = model.boundingBox.getCenter(new THREE.Vector3())
+      const size = model.boundingBox.getSize(new THREE.Vector3())
+      const ortho = world.camera.threeOrtho
+      const controls = world.camera.controls
+      const eye = controls.getPosition(new THREE.Vector3())
+      const target = controls.getTarget(new THREE.Vector3())
+      const zoom = Math.min(
+        (ortho.right - ortho.left) / size.x,
+        (ortho.top - ortho.bottom) / size.z,
+      )
+      if (Number.isFinite(zoom) && zoom > 0) {
+        await controls.setLookAt(center.x, eye.y, center.z, center.x, target.y, center.z, false)
+        await controls.zoomTo(zoom * 0.9, false)
+      }
+      firstPlan = false
+    }
+    // Sections.exit disables the edges. Rebuild them on return, including
+    // sections whose height was corrected while the plan was inactive.
+    const edges = plansComponent.currentPlan?.plane.edges
+    if (edges) {
+      edges.enabled = true
+      edges.fillNeedsUpdate = true
+      edges.update()
+      edges.visible = true
+    }
 
     //culler.needsUpdate = true
   }
@@ -194,6 +223,21 @@ export function createPlanControls(viewer: IfcViewer) {
   })
   return {
     plans: reactivePlansList as Readable<Plan[]>,
+    // The IFC storey placement can describe a reference level above the actual
+    // slab. Use the measured local elevation when the analysis identifies it.
+    setCutHeight(id: string, y: number) {
+      const plan = plans.list.find((entry) => entry.id === id)
+      if (!plan || !Number.isFinite(y)) return
+      const { plane } = plan
+      plane.setFromNormalAndCoplanarPoint(
+        new THREE.Vector3(0, -1, 0),
+        new THREE.Vector3(0, y, 0),
+      )
+      // SimplePlane.update skips disabled plans until they become active.
+      plane.three.setFromNormalAndCoplanarPoint(plane.normal, plane.origin)
+      plane.edges.fillNeedsUpdate = true
+      if (plans.currentPlan?.id === id) plane.edges.update()
+    },
     selectPlan: (id: string) =>
       ctx.run(async () => {
         ctx.assertReady()

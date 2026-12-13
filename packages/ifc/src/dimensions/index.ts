@@ -5,15 +5,39 @@ import type { Fragment, FragmentIdMap } from '@thatopen/fragments'
 import type { IfcViewer } from '../core/index'
 import { contextOf } from '../internal/context'
 import { signal } from '../internal/signal'
-import { layoutDimensions, orientedBounds, type DimensionLine, type DimensionValue, type ScreenPoint } from './geometry'
+import { assessHorizontalRegularity, layoutDimensions, orientedBounds, type DimensionLine, type DimensionValue, type ScreenPoint } from './geometry'
+import { indexElementQuantities, isQuantityCompatible, type ElementQuantities } from './quantities'
 
 export type { DimensionLine, ScreenPoint } from './geometry'
+export type { ElementQuantities } from './quantities'
+export { assessHorizontalRegularity, horizontalHullArea } from './geometry'
+export { indexElementQuantities, isQuantityCompatible } from './quantities'
 type ElementKind = 'Parede' | 'Laje' | 'Porta' | 'Janela'
 type Endpoint = { point: THREE.Vector3; snapped: boolean }
-type Selection = { id: number; kind: ElementKind; bounds: ReturnType<typeof orientedBounds>; values: DimensionValue[] }
+type Selection = {
+  id: number
+  kind: ElementKind
+  bounds: ReturnType<typeof orientedBounds>
+  values: DimensionValue[]
+  area?: { value: number; approximate: boolean }
+  irregular?: boolean
+}
+export interface SelectedElementTarget {
+  id: number
+  kind: ElementKind
+  target: [number, number, number]
+  bounds: { min: [number, number, number]; max: [number, number, number] }
+  wallNormal?: [number, number, number]
+}
 export interface DimensionOverlay {
   dimensions: readonly DimensionLine[]
-  selection: { id: number; kind: ElementKind; values: readonly DimensionValue[] } | null
+  selection: {
+    id: number
+    kind: ElementKind
+    values: readonly DimensionValue[]
+    area?: { value: number; approximate: boolean }
+    irregular?: boolean
+  } | null
   endpoints: readonly ScreenPoint[]
   snap: ScreenPoint | null
   distance: { value: number; label: ScreenPoint | null; horizontal: boolean; snapped: boolean } | null
@@ -31,11 +55,13 @@ const empty = (): DimensionOverlay => ({ dimensions: [], selection: null, endpoi
 export function createDimensionControls(viewer: IfcViewer) {
   const ctx = contextOf(viewer)
   const overlay = signal<DimensionOverlay>(empty())
+  const selectedTarget = signal<SelectedElementTarget | null>(null)
   const measuring = signal(false)
   const snapping = signal(true)
   const ready = () => viewer.state.value.status === 'ready'
   const kinds = new Map<number, ElementKind>()
   const fragments = new Map<THREE.Object3D, Fragment>()
+  let elementQuantities = new Map<number, ElementQuantities>()
   const raycaster = new THREE.Raycaster()
   const cursor = new THREE.Vector2()
   const instanceMatrix = new THREE.Matrix4()
@@ -81,6 +107,40 @@ export function createDimensionControls(viewer: IfcViewer) {
     return local.map(vertex => vertex.clone().applyMatrix4(instanceMatrix))
   }
 
+  function upwardSurfaceArea(fragment: Fragment, instance: number) {
+    const geometry = fragment.mesh.geometry
+    const position = geometry.getAttribute('position')
+    if (!position) return 0
+    fragment.mesh.getMatrixAt(instance, instanceMatrix)
+    instanceMatrix.premultiply(fragment.mesh.matrixWorld)
+    const index = geometry.getIndex()
+    const count = index ? index.count : position.count
+    const a = new THREE.Vector3()
+    const b = new THREE.Vector3()
+    const c = new THREE.Vector3()
+    const ab = new THREE.Vector3()
+    const ac = new THREE.Vector3()
+    const normal = new THREE.Vector3()
+    let area = 0
+    for (let i = 0; i + 2 < count; i += 3) {
+      const ia = index ? index.getX(i) : i
+      const ib = index ? index.getX(i + 1) : i + 1
+      const ic = index ? index.getX(i + 2) : i + 2
+      a.fromBufferAttribute(position, ia).applyMatrix4(instanceMatrix)
+      b.fromBufferAttribute(position, ib).applyMatrix4(instanceMatrix)
+      c.fromBufferAttribute(position, ic).applyMatrix4(instanceMatrix)
+      ab.subVectors(b, a)
+      ac.subVectors(c, a)
+      normal.crossVectors(ab, ac)
+      const twice = normal.length()
+      if (twice < 1e-8) continue
+      if (normal.y / twice > 0.7) {
+        area += Math.abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)) * 0.5
+      }
+    }
+    return area
+  }
+
   function sectionHeight() {
     if (!ctx.components.get(OBCF.Plans).currentPlan) return undefined
     const plane = ctx.world.renderer?.clippingPlanes.find(plane => plane.normal.y < -0.99)
@@ -107,7 +167,15 @@ export function createDimensionControls(viewer: IfcViewer) {
     const pointsOnScreen = endpoints.flatMap(({ point }) => project(point) ?? [])
     overlay.value = {
       dimensions: selection ? layoutDimensions(selection.bounds, selection.values, project, width, height, sectionHeight()) : [],
-      selection: selection ? { id: selection.id, kind: selection.kind, values: selection.values } : null,
+      selection: selection
+        ? {
+            id: selection.id,
+            kind: selection.kind,
+            values: selection.values,
+            area: selection.area,
+            irregular: selection.irregular,
+          }
+        : null,
       endpoints: pointsOnScreen,
       snap: snap ? project(snap.point) ?? null : null,
       distance: first && second ? {
@@ -202,6 +270,7 @@ export function createDimensionControls(viewer: IfcViewer) {
   function clearSelection() {
     version++
     selection = null
+    selectedTarget.value = null
     dirty = true
     if (ctx.highlighter.isSetup) ctx.highlighter.clear(ctx.highlighter.config.selectName)
   }
@@ -226,18 +295,89 @@ export function createDimensionControls(viewer: IfcViewer) {
     const vertices = model.items.flatMap(item => [...(item.getInstancesIDs(id) ?? [])].flatMap(instance => fragmentVertices(item, instance)))
     if (!vertices.length) return
     const bounds = orientedBounds(vertices)
-    const itemDimension = (axis: DimensionValue['axis'], name: string, property?: unknown) => {
-      const raw = Number(property)
-      const declared = lengthScale !== undefined && Number.isFinite(raw) && raw > 0
+    const qty = elementQuantities.get(id)
+    const itemDimension = (axis: DimensionValue['axis'], name: string, declaredMeters?: number, rawProperty?: unknown) => {
       const index = { x: 0, y: 1, z: 2 }[axis]
-      return { axis, name, value: declared ? raw * lengthScale! : bounds.ranges[index]!.length, approximate: !declared }
+      const geometric = bounds.ranges[index]!.length
+      const propRaw = Number(rawProperty)
+      const propMeters = lengthScale !== undefined && Number.isFinite(propRaw) && propRaw > 0
+        ? propRaw * lengthScale
+        : undefined
+      const candidate = isQuantityCompatible(declaredMeters, geometric)
+        ? declaredMeters
+        : isQuantityCompatible(propMeters, geometric)
+          ? propMeters
+          : undefined
+      return { axis, name, value: candidate ?? geometric, approximate: candidate === undefined }
     }
-    const values = kind === 'Parede'
-      ? [itemDimension('x', 'Comprimento'), itemDimension('y', 'Altura'), itemDimension('z', 'Espessura')]
-      : kind === 'Laje'
-        ? [itemDimension('x', 'Comprimento'), itemDimension('z', 'Largura'), ...(properties?.PredefinedType?.value === 'ROOF' ? [] : [itemDimension('y', 'Espessura')])]
-        : [itemDimension('x', 'Largura', properties?.OverallWidth?.value), itemDimension('y', 'Altura', properties?.OverallHeight?.value)]
-    selection = { id, kind, bounds, values: values.filter(({ value }) => Number.isFinite(value) && value > 0.005) }
+
+    let values: DimensionValue[]
+    let area: { value: number; approximate: boolean } | undefined
+    let irregular = false
+
+    if (kind === 'Parede') {
+      values = [
+        itemDimension('x', 'Comprimento', qty?.length),
+        itemDimension('y', 'Altura', qty?.height),
+        itemDimension('z', 'Espessura', qty?.width ?? qty?.thickness),
+      ]
+      if (qty?.area && qty.area > 0.01) area = { value: qty.area, approximate: false }
+    } else if (kind === 'Laje') {
+      const isRoof = properties?.PredefinedType?.value === 'ROOF'
+      const surfaceArea = model.items.reduce((sum, item) => {
+        const instances = [...(item.getInstancesIDs(id) ?? [])]
+        return sum + instances.reduce((acc, inst) => acc + upwardSurfaceArea(item, inst), 0)
+      }, 0)
+      const regularity = assessHorizontalRegularity(vertices, bounds, surfaceArea > 0.01 ? surfaceArea : undefined)
+      const hasDeclaredPlanDims =
+        isQuantityCompatible(qty?.length, bounds.ranges[0]!.length) &&
+        isQuantityCompatible(qty?.width, bounds.ranges[2]!.length)
+      irregular = !regularity.regular && !hasDeclaredPlanDims
+      values = [
+        ...(irregular
+          ? []
+          : [
+              itemDimension('x', 'Comprimento', qty?.length),
+              itemDimension('z', 'Largura', qty?.width),
+            ]),
+        ...(isRoof ? [] : [itemDimension('y', 'Espessura', qty?.thickness)]),
+      ]
+      if (qty?.area && qty.area > 0.01) {
+        area = { value: qty.area, approximate: false }
+      } else if (surfaceArea > 0.01) {
+        area = { value: surfaceArea, approximate: true }
+      }
+    } else {
+      values = [
+        itemDimension('x', 'Largura', qty?.width, properties?.OverallWidth?.value),
+        itemDimension('y', 'Altura', qty?.height, properties?.OverallHeight?.value),
+      ]
+      if (qty?.area && qty.area > 0.01) area = { value: qty.area, approximate: false }
+    }
+
+    selection = {
+      id,
+      kind,
+      bounds,
+      values: values.filter(({ value }) => Number.isFinite(value) && value > 0.005),
+      area,
+      irregular: irregular || undefined,
+    }
+    const box = new THREE.Box3().setFromPoints(vertices)
+    const center = box.getCenter(new THREE.Vector3())
+    const normalAxis = bounds.axes[2]
+    selectedTarget.value = {
+      id,
+      kind,
+      target: [center.x, center.y, center.z],
+      bounds: {
+        min: [box.min.x, box.min.y, box.min.z],
+        max: [box.max.x, box.max.y, box.max.z],
+      },
+      wallNormal: (kind === 'Parede' || kind === 'Porta' || kind === 'Janela') && normalAxis
+        ? [normalAxis.x, normalAxis.y, normalAxis.z]
+        : undefined,
+    }
     dirty = true
   }
 
@@ -315,7 +455,7 @@ export function createDimensionControls(viewer: IfcViewer) {
     renderer.onAfterUpdate.add(draw)
     ctx.cleanup.add(() => { leave(); pointers.abort(); renderer.onAfterUpdate.remove(draw) })
   })
-  ctx.cleared.add(() => { reset(); kinds.clear(); fragments.clear(); lengthScale = undefined; overlay.value = empty() })
+  ctx.cleared.add(() => { reset(); kinds.clear(); fragments.clear(); elementQuantities.clear(); lengthScale = undefined; overlay.value = empty() })
   ctx.loaded.add(async () => {
     for (const fragment of ctx.model.items) fragments.set(fragment.mesh, fragment)
     for (const [kind, entities] of Object.entries(categories)) {
@@ -325,10 +465,12 @@ export function createDimensionControls(viewer: IfcViewer) {
     const units = await ctx.model.getAllPropertiesOfType(IFC.IFCSIUNIT)
     const length = Object.values(units ?? {}).find(unit => unit.UnitType?.value === 'LENGTHUNIT' && unit.Name?.value === 'METRE')
     if (length) lengthScale = length.Prefix?.value ? prefix[length.Prefix.value] : 1
+    elementQuantities = await indexElementQuantities(ctx.model, lengthScale ?? 1)
   })
 
   return {
     overlay,
+    selectedTarget,
     measuring,
     snapping,
     reset,

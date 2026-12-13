@@ -4,16 +4,26 @@ import * as IFC from 'web-ifc'
 import type { IfcViewer } from '../core/index'
 import { contextOf } from '../internal/context'
 import { fitModel } from '../internal/fit'
-import { signal } from '../internal/signal'
-import { createStudioMaterials } from './materials'
+import { signal, type Readable } from '../internal/signal'
+import { createStudioMaterials, type StudioMaterialMode } from './materials'
+import {
+  DEFAULT_PROJECT_ORIENTATION,
+  extractModelOrientation,
+  resolveIfcOrientation,
+  type ModelOrientation,
+} from './orientation'
 
 export type StudioTheme = 'light' | 'dark'
+export type { ModelOrientation, StudioMaterialMode }
+export { DEFAULT_PROJECT_ORIENTATION, extractModelOrientation, resolveIfcOrientation }
 
 export function createPresentationControls(viewer: IfcViewer) {
   const ctx = contextOf(viewer)
   const theme = signal<StudioTheme>('light')
   const hasRoof = signal(false)
   const roofHidden = signal(false)
+  const xray = signal(false)
+  const orientation = signal<ModelOrientation>(DEFAULT_PROJECT_ORIENTATION)
   const roofIds = new Set<number>()
   const ambient = new THREE.HemisphereLight(0xf2f8ff, 0x898775, 1.7)
   const key = new THREE.DirectionalLight(0xfff3df, 2)
@@ -31,6 +41,13 @@ export function createPresentationControls(viewer: IfcViewer) {
   let gridColor: THREE.Color | undefined
   let inPlan = false
 
+  function publishOrientation(next: ModelOrientation) {
+    orientation.value = next
+    if (ctx.world?.scene?.three) {
+      ctx.world.scene.three.userData.czaOrientation = next
+    }
+  }
+
   function apply() {
     const { world, grid } = ctx
     const worldRenderer = world?.renderer
@@ -43,7 +60,7 @@ export function createPresentationControls(viewer: IfcViewer) {
     // The studio uses the same direct render path as the approved HTML.
     // Keep the SDK's contours and ambient occlusion available for the plans.
     worldRenderer.postproduction.enabled = inPlan && postproduction
-    renderer.shadowMap.enabled = inPlan ? shadowMapEnabled : true
+    renderer.shadowMap.enabled = inPlan ? shadowMapEnabled : !xray.value
     renderer.shadowMap.type = inPlan ? shadowMapType : THREE.PCFSoftShadowMap
     for (const [light, visible] of originalLights) light.visible = inPlan && visible
     ambient.visible = key.visible = fill.visible = !inPlan
@@ -54,8 +71,9 @@ export function createPresentationControls(viewer: IfcViewer) {
       grid.config.distance = inPlan ? gridDistance : studioGridDistance
       grid.config.color.set(inPlan && gridColor ? gridColor : dark ? 0x5a7588 : 0xd2ddd5)
     }
+    const mode: StudioMaterialMode = inPlan ? 'original' : xray.value ? 'xray' : 'studio'
     for (const fragment of ctx.model?.items ?? []) {
-      materials.apply(fragment.mesh, !inPlan)
+      materials.apply(fragment.mesh, mode)
     }
   }
 
@@ -72,8 +90,11 @@ export function createPresentationControls(viewer: IfcViewer) {
     fill.position.copy(center).add(new THREE.Vector3(span, 0.65 * span, -span))
     Object.assign(key.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 0.01, far: 4 * span })
     key.shadow.camera.updateProjectionMatrix()
-    const roof = await model.getAllPropertiesOfType(IFC.IFCROOF)
-    const slabs = await model.getAllPropertiesOfType(IFC.IFCSLAB)
+    const [roof, slabs, detectedOrientation] = await Promise.all([
+      model.getAllPropertiesOfType(IFC.IFCROOF),
+      model.getAllPropertiesOfType(IFC.IFCSLAB),
+      extractModelOrientation(model).catch(() => DEFAULT_PROJECT_ORIENTATION),
+    ])
     if (!ctx.isCurrent()) return
     const candidates = new Set(Object.keys(roof ?? {}).map(Number))
     for (const [id, slab] of Object.entries(slabs ?? {})) {
@@ -83,6 +104,7 @@ export function createPresentationControls(viewer: IfcViewer) {
       if (Object.keys(model.getFragmentMap([id])).length) roofIds.add(id)
     }
     hasRoof.value = roofIds.size > 0
+    publishOrientation(detectedOrientation)
     apply()
     await ctx.world.camera.controls.setLookAt(
       center.x + span, center.y + span * 0.65, center.z + span,
@@ -111,7 +133,11 @@ export function createPresentationControls(viewer: IfcViewer) {
     key.shadow.bias = -0.00012
     key.shadow.normalBias = 0.018
     world.scene.three.add(ambient, key, key.target, fill, fill.target)
-    ctx.cleanup.add(() => { materials.clear(); key.shadow.dispose() })
+    ctx.cleanup.add(() => {
+      materials.clear()
+      key.shadow.dispose()
+      if (world.scene?.three?.userData) delete world.scene.three.userData.czaOrientation
+    })
     apply()
   })
   ctx.cleared.add(() => {
@@ -119,16 +145,22 @@ export function createPresentationControls(viewer: IfcViewer) {
     roofIds.clear()
     hasRoof.value = false
     roofHidden.value = false
+    xray.value = false
     inPlan = false
+    publishOrientation(DEFAULT_PROJECT_ORIENTATION)
   })
   ctx.loaded.add(fitStudio)
 
   return {
-    theme,
-    hasRoof,
-    roofHidden,
+    theme: theme as Readable<StudioTheme>,
+    hasRoof: hasRoof as Readable<boolean>,
+    roofHidden: roofHidden as Readable<boolean>,
+    xray: xray as Readable<boolean>,
+    orientation: orientation as Readable<ModelOrientation>,
     setTheme(value: StudioTheme) { theme.value = value; apply() },
     setPlan(active: boolean) { inPlan = active; apply() },
+    setXray(active: boolean) { xray.value = active; apply() },
+    toggleXray() { xray.value = !xray.value; apply() },
     toggleRoof: () => ctx.run(async () => {
       ctx.assertReady()
       if (!roofIds.size) return

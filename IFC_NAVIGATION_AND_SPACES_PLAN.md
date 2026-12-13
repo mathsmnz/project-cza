@@ -2,6 +2,8 @@
 
 Plano de coordenação entre Neon e Codex · 12/12/2026 · [Plano de apresentação e medidas](IFC_CONSUMER_PRESENTATION_PLAN.md)
 
+Pesquisa de 13/12/2026 · [Reuso das bibliotecas por checkpoint, testes de corte e detecção nos 17 IFC](docs/ifc/REUSO_BIBLIOTECAS.md)
+
 **Objetivo para o consumidor** — selecionar um ambiente na planta ou na lista, entender onde ele fica, entrar em uma vista útil e voltar à visão geral. A navegação pelo modelo inteiro continua disponível mesmo quando a análise espacial falhar.
 
 ## Retomada após compactação ou limite de uso

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ambientes · Farroupilha</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 15px/1.4 system-ui;
+        color: #163447;
+        background: #f5f8fa;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        height: 100dvh;
+      }
+      aside {
+        overflow: auto;
+        padding: 22px;
+        border-right: 1px solid #d9e3e8;
+      }
+      #scene {
+        position: relative;
+        overflow: hidden;
+        background: white;
+      }
+      h1 {
+        font-size: 1.55rem;
+        margin: 0.25em 0 1em;
+      }
+      small {
+        letter-spacing: 0.09em;
+        color: #087364;
+        font-weight: 650;
+      }
+      button,
+      select {
+        padding: 10px;
+        border-radius: 8px;
+        color: inherit;
+        font: inherit;
+        background: white;
+        border: 1px solid #d1dde2;
+        cursor: pointer;
+      }
+      button:hover,
+      button[aria-pressed='true'] {
+        border-color: #096f68;
+        color: #055651;
+        background: #d6f4ed;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #rooms button,
+      #doors button,
+      select {
+        display: block;
+        width: 100%;
+        margin: 6px 0;
+        text-align: left;
+      }
+      #rooms button {
+        display: flex;
+        justify-content: space-between;
+      }
+      #actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin: 14px 0;
+      }
+      #output {
+        font-size: 13px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      #map svg {
+        width: 100%;
+        height: 175px;
+        display: block;
+        margin: 16px 0;
+      }
+      #map path {
+        cursor: pointer;
+        stroke: white;
+        stroke-width: 0.05;
+        fill: #b1c8d6;
+      }
+      #map path:hover,
+      #map path.selected {
+        fill: #088173;
+      }
+      #map line {
+        stroke: #173c52;
+        stroke-width: 0.04;
+        pointer-events: none;
+      }
+      #map circle {
+        fill: #ffd984;
+        stroke: #173c52;
+        stroke-width: 0.025;
+        pointer-events: none;
+      }
+      @media (max-width: 700px) {
+        main {
+          display: flex;
+          flex-direction: column-reverse;
+        }
+        #scene {
+          min-height: 52dvh;
+        }
+        aside {
+          padding: 12px;
+        }
+        #map svg {
+          height: 110px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <aside>
+        <small>CZA · FARROUPILHA</small>
+        <h1>Ambientes</h1>
+        <select id="profile" aria-label="Perfil de visualização">
+          <option value="customer">Consumidor</option>
+          <option value="editor">Arquiteto</option>
+        </select>
+        <div id="map"></div>
+        <strong id="floor"></strong>
+        <div id="rooms"></div>
+        <div id="actions">
+          <button id="frame" disabled>Enquadrar</button
+          ><button id="enter" disabled>Entrar</button>
+          <button id="back" disabled>Voltar</button
+          ><button id="home" disabled>Início</button>
+        </div>
+        <div id="doors"></div>
+        <pre id="output" role="status">Carregando modelo IFC…</pre>
+      </aside>
+      <div id="scene"></div>
+    </main>
+    <script type="module" src="./viewer.mjs"></script>
+  </body>
+</html>

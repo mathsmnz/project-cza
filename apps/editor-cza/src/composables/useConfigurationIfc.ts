@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, type Ref } from 'vue'
 import { architecturalEntityExclusions } from '@cza/ifc/core'
 import { createCameraControls } from '@cza/ifc/camera'
 import { createPlanControls } from '@cza/ifc/plans'
+import { createSpaceExplorer } from '@cza/ifc/spaces/explorer'
 import { createVisibilityControls } from '@cza/ifc/visibility'
 import { createCapture } from '@cza/ifc/capture'
 import { createAreaCalculator } from '@cza/ifc/area'
@@ -12,8 +13,14 @@ export function useConfigurationIfc(container: Ref<HTMLDivElement | null>) {
   const { viewer, state } = useIfcViewer(container, {
     excludedCategories: architecturalEntityExclusions,
   })
-  const camera = createCameraControls(viewer)
+  const camera = createCameraControls(viewer, { architectViews: true })
   const levels = createPlanControls(viewer)
+  const spaces = createSpaceExplorer(viewer, levels.setCutHeight)
+  async function publish(bytes: ArrayBuffer, name: string, ticket: number) {
+    if (!(await viewer.load(bytes, name)) || closed || ticket !== generation) return null
+    spaces.attach(bytes, name)
+    return bytes
+  }
   const visibility = createVisibilityControls(viewer)
   const images = createCapture(viewer)
   const area = createAreaCalculator(viewer)
@@ -35,7 +42,7 @@ export function useConfigurationIfc(container: Ref<HTMLDivElement | null>) {
     if (!response.ok) throw new Error(`Falha ao carregar IFC (${response.status})`)
     const bytes = await response.arrayBuffer()
     if (closed || ticket !== generation) return null
-    return (await viewer.load(bytes, options.fileName)) ? bytes : null
+    return publish(bytes, options.fileName, ticket)
   }
 
   function loadFromFile(): Promise<ArrayBuffer | null> {
@@ -71,7 +78,7 @@ export function useConfigurationIfc(container: Ref<HTMLDivElement | null>) {
             resolve(null)
             return
           }
-          resolve((await viewer.load(bytes, file.name)) ? bytes : null)
+          resolve(await publish(bytes, file.name, ticket))
         } catch (error) {
           reject(error)
         }
@@ -95,11 +102,19 @@ export function useConfigurationIfc(container: Ref<HTMLDivElement | null>) {
     state,
     isEditorReady: computed(() => !['initializing', 'loading'].includes(state.value.status)),
     plans: useIfcState(levels.plans),
+    spaces,
     toggleableElements: useIfcState(visibility.elements),
     setupEditor,
     loadFromFile,
     disposeEditor,
     ...camera,
+    gizmoSnap: useIfcState(camera.gizmoSnap),
+    projection: useIfcState(camera.projection),
+    autoOrtho: useIfcState(camera.autoOrtho),
+    canGoBack: useIfcState(camera.canGoBack),
+    isRolled: useIfcState(camera.isRolled),
+    hasCustomHome: useIfcState(camera.hasCustomHome),
+    savedViews: useIfcState(camera.savedViews),
     selectPlan: levels.selectPlan,
     resetPlanView: levels.resetPlanView,
     setElementsVisibility: visibility.setElementsVisibility,

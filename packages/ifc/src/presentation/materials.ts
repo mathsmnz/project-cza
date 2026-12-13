@@ -1,19 +1,23 @@
 import * as THREE from 'three'
 
+export type StudioMaterialMode = 'original' | 'studio' | 'xray'
+
 type StudioMesh = Pick<THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material[]>, 'material' | 'castShadow' | 'receiveShadow'>
 
 export function createStudioMaterials() {
-  const replacements = new Map<THREE.MeshLambertMaterial, THREE.MeshStandardMaterial>()
+  const studioReplacements = new Map<THREE.MeshLambertMaterial, THREE.MeshStandardMaterial>()
+  const xrayReplacements = new Map<THREE.Material, THREE.MeshStandardMaterial>()
   const meshes = new Map<StudioMesh, {
     material: THREE.Material[]
     studio: THREE.Material[]
+    xray: THREE.Material[]
     castShadow: boolean
     receiveShadow: boolean
   }>()
 
   function studioMaterial(source: THREE.Material) {
     if (!(source instanceof THREE.MeshLambertMaterial)) return source
-    const cached = replacements.get(source)
+    const cached = studioReplacements.get(source)
     if (cached) return cached
     const studio = new THREE.MeshStandardMaterial()
     // Copy renderer state independently of the concrete shader. IFC instance
@@ -37,29 +41,64 @@ export function createStudioMaterials() {
     studio.roughness = 0.86
     studio.metalness = 0
     if (studio.transparent && studio.opacity < 1) studio.depthWrite = false
-    replacements.set(source, studio)
+    studioReplacements.set(source, studio)
     return studio
   }
 
-  function apply(mesh: StudioMesh, active: boolean) {
+  function xrayMaterial(source: THREE.Material) {
+    const cached = xrayReplacements.get(source)
+    if (cached) return cached
+    const base = studioMaterial(source)
+    const xray = new THREE.MeshStandardMaterial()
+    THREE.Material.prototype.copy.call(xray, base)
+    if ('color' in base && base.color instanceof THREE.Color) {
+      xray.color.copy(base.color)
+    }
+    xray.transparent = true
+    const baseOpacity = typeof base.opacity === 'number' && Number.isFinite(base.opacity) ? base.opacity : 1
+    xray.opacity = base.transparent && baseOpacity < 0.8 ? Math.min(baseOpacity, 0.14) : 0.22
+    xray.depthWrite = false
+    xray.roughness = 0.9
+    xray.metalness = 0
+    xrayReplacements.set(source, xray)
+    return xray
+  }
+
+  function apply(mesh: StudioMesh, activeOrMode: boolean | StudioMaterialMode) {
+    const mode: StudioMaterialMode = typeof activeOrMode === 'boolean'
+      ? (activeOrMode ? 'studio' : 'original')
+      : activeOrMode
     let entry = meshes.get(mesh)
     if (!entry) {
-      if (!active) return
+      if (mode === 'original') return
       const material = mesh.material
       const studio = material.map(studioMaterial)
-      entry = { material, studio, castShadow: mesh.castShadow, receiveShadow: mesh.receiveShadow }
+      const xray = material.map(xrayMaterial)
+      entry = { material, studio, xray, castShadow: mesh.castShadow, receiveShadow: mesh.receiveShadow }
       meshes.set(mesh, entry)
     }
-    mesh.material = active ? entry.studio : entry.material
-    mesh.castShadow = active ? mesh.material.every(material => !material.transparent) : entry.castShadow
-    mesh.receiveShadow = active || entry.receiveShadow
+    if (mode === 'xray') {
+      mesh.material = entry.xray
+      mesh.castShadow = false
+      mesh.receiveShadow = false
+    } else if (mode === 'studio') {
+      mesh.material = entry.studio
+      mesh.castShadow = entry.studio.every(material => !material.transparent)
+      mesh.receiveShadow = true
+    } else {
+      mesh.material = entry.material
+      mesh.castShadow = entry.castShadow
+      mesh.receiveShadow = entry.receiveShadow
+    }
   }
 
   function clear() {
-    for (const mesh of meshes.keys()) apply(mesh, false)
+    for (const mesh of meshes.keys()) apply(mesh, 'original')
     meshes.clear()
-    for (const material of replacements.values()) material.dispose()
-    replacements.clear()
+    for (const material of studioReplacements.values()) material.dispose()
+    studioReplacements.clear()
+    for (const material of xrayReplacements.values()) material.dispose()
+    xrayReplacements.clear()
   }
 
   return { apply, clear }

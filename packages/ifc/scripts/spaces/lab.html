@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Laboratório IFC · Seção horizontal</title>
+  <style>
+    body {
+      margin: 2vw auto;
+      padding: 0 4vw;
+      max-width: 1100px;
+      font: 16px system-ui;
+      background: #edf2f4;
+      color: #183342;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 15rem 1fr 14rem;
+      gap: 1rem;
+    }
+    aside,
+    figure {
+      margin: 0;
+      padding: 1rem;
+      background: white;
+      border-radius: 1rem;
+    }
+    label,
+    output {
+      display: block;
+      margin: 0.65rem 0;
+    }
+    input[type='number'],
+    select {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.6rem;
+      margin-top: 0.4rem;
+      font: inherit;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 72vh;
+    }
+    small,
+    output {
+      color: #075953;
+      font-weight: 600;
+    }
+    [data-index] {
+      cursor: pointer;
+    }
+    path.selected,
+    path[data-index]:hover {
+      stroke: #123a56;
+      stroke-width: 0.05;
+    }
+    button {
+      width: 100%;
+      padding: 0.6rem;
+      border: 2px solid transparent;
+      text-align: left;
+      font: inherit;
+      border-radius: 0.5rem;
+      margin: 0.2rem 0;
+      color: #172e38;
+    }
+    button.selected {
+      border-color: #123a56;
+    }
+    #warnings {
+      color: #974411;
+    }
+    pre {
+      white-space: pre-wrap;
+      max-height: 12rem;
+      overflow: auto;
+    }
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <small
+    >CZA / GEOMETRIA IFC ·
+    <!-- hash --></small
+  >
+  <h1>Ambientes em planta</h1>
+  <main>
+    <aside>
+      <label>Topo das lajes<select id="level"></select></label>
+      <label
+        >Altura acima da laje (m)<input
+          id="height"
+          type="number"
+          value="1.20"
+          step="0.05"
+          min="0"
+      /></label>
+      <label
+        >Tolerância numérica (mm)<input
+          id="epsilon"
+          type="number"
+          value="0.001"
+          min="0"
+          step="0.001"
+      /></label>
+      <label
+        >Reparo máximo (mm)<input
+          id="repair"
+          type="number"
+          min="0"
+          step="0.1"
+          value="0"
+      /></label>
+      <label
+        ><input type="checkbox" checked id="floor" /> Planta das lajes</label
+      >
+      <label><input type="checkbox" checked id="cut" /> Seção bruta</label>
+      <label><input type="checkbox" checked id="solids" /> Contornos</label>
+      <label
+        ><input type="checkbox" checked id="repairs" /> Reparos e lacunas</label
+      >
+      <label><input type="checkbox" checked id="strips" /> Fechamentos</label>
+      <label><input type="checkbox" checked id="areas" /> Regiões livres</label>
+      <label
+        ><input type="checkbox" checked id="views" /> Vistas internas</label
+      >
+      <output id="stats"></output>
+      <a href="report.json">Relatório do corte inicial</a>
+    </aside>
+    <figure>
+      <div id="plan"></div>
+      <figcaption>
+        <b style="color: #b95d00">■ Portas</b> ·
+        <b style="color: #0085af">■ Janelas</b> ·
+        <b style="color: #bd2249">■ Reparos e lacunas</b> ·
+        <b style="color: #1c3653">● → Câmera e alvo</b>
+      </figcaption>
+      <p id="detail">
+        Passe o cursor sobre a planta para identificar a origem.
+      </p>
+    </figure>
+    <aside>
+      <strong>Áreas estimadas</strong>
+      <p id="warnings"></p>
+      <div id="list"></div>
+      <p id="info"></p>
+      <div id="links"></div>
+      <details>
+        <summary>Limites XZ (m)</summary>
+        <pre id="points"></pre>
+      </details>
+    </aside>
+  </main>
+  <script type="module">
+    /* analysis */
+    const find = (id) => document.getElementById(id)
+    levels.forEach(({ y, doors }, i) =>
+      find('level').add(
+        new Option('Y = ' + y + ' m · ' + doors.length + ' portas', i),
+      ),
+    )
+    function layers() {
+      for (const input of document.querySelectorAll('[type=checkbox]')) {
+        const group = document.querySelector('#plan .' + input.id)
+        if (group) group.style.display = input.checked ? '' : 'none'
+      }
+    }
+    function update() {
+      const start = performance.now()
+      const height = find('height').valueAsNumber
+      const epsilon = find('epsilon').valueAsNumber
+      const repair = find('repair').valueAsNumber
+      for (const id of [
+        'detail',
+        'warnings',
+        'info',
+        'points',
+        'list',
+        'links',
+      ])
+        find(id).replaceChildren()
+      if (!(height >= 0 && epsilon >= 0 && repair >= 0)) {
+        find('plan').replaceChildren()
+        find('stats').textContent = 'Use valores não negativos.'
+        return
+      }
+      const {
+        svg,
+        segments,
+        regions: items,
+        closures,
+        gaps,
+        repairs,
+        warnings,
+      } = diagnose(
+        geometry,
+        levels[find('level').value],
+        height,
+        epsilon / 1000,
+        openings,
+        repair / 1000,
+      )
+      find('plan').innerHTML = svg
+      layers()
+      find('warnings').textContent = warnings.join(' · ')
+      items.forEach(({ name, color, m2, warnings }, i) => {
+        const button = document.createElement('button')
+        button.dataset.index = i
+        button.textContent =
+          name + ' · ' + m2.toFixed(2) + ' m²' + (warnings.length ? ' ⚠' : '')
+        button.style.backgroundColor = color
+        find('list').append(button)
+      })
+      for (const el of document.querySelectorAll('[data-index]'))
+        el.onclick = () => {
+          const i = el.dataset.index
+          for (const item of document.querySelectorAll('[data-index]'))
+            item.classList.toggle('selected', item.dataset.index === i)
+          const r = items[i]
+          find('links').replaceChildren()
+          for (const link of r.links ?? []) {
+            const dest = items.findIndex(
+              (item) => item.name === link.destination,
+            )
+            const row = document.createElement(dest < 0 ? 'p' : 'button')
+            row.textContent = '#' + link.doorId + ' → ' + link.destination
+            if (dest >= 0) {
+              row.style.backgroundColor = items[dest].color
+              row.onclick = () => find('list').children[dest].click()
+            }
+            find('links').append(row)
+          }
+          find('info').textContent = [
+            r.name,
+            r.m2.toFixed(4) + ' m²',
+            r.holes.length + ' furos',
+            ...(r.view ? ['Olhos a 1,55 m'] : []),
+            ...(r.heightM
+              ? [
+                  r.heightM.toFixed(2) + ' m de pé-direito',
+                  '≈ ' + r.volumeM3.toFixed(2) + ' m³',
+                ]
+              : []),
+            ...r.warnings,
+          ].join(' · ')
+          find('points').textContent = [r.outer, ...r.holes]
+            .map(
+              (ring, k) =>
+                (k ? 'Furo ' + k : 'Contorno') +
+                '\n' +
+                ring
+                  .map((p) => p.map((x) => x.toFixed(4)).join(', '))
+                  .join('\n'),
+            )
+            .join('\n')
+        }
+      find('stats').textContent =
+        segments.length +
+        ' segmentos · ' +
+        closures.length +
+        ' vãos · ' +
+        repairs.length +
+        ' reparos · ' +
+        gaps.length +
+        ' pontas livres · ' +
+        (performance.now() - start).toFixed(1) +
+        ' ms'
+    }
+    find('plan').onpointerover = (e) => {
+      if (e.target.matches('path'))
+        find('detail').textContent = e.target.textContent
+    }
+    document.querySelector('aside').oninput = (e) =>
+      e.target.type === 'checkbox' ? layers() : update()
+    update()
+  </script>
+</html>

@@ -71,7 +71,9 @@ it.each((['structural', 'model'] as const).flatMap(colors =>
       getTarget: (v: THREE.Vector3) => v.set(0, 0, 0),
       fitToSphere: vi.fn(async (_sphere: THREE.Sphere, _animate: boolean) => {
         camera.position.set(10, 20, 30)
+        camera.zoom = 3
       }),
+      zoomTo: vi.fn(async (zoom: number, _animate: boolean) => { camera.zoom = zoom }),
       setLookAt: vi.fn(async () => {}),
     }
     const hider = { set: vi.fn(() => fragment.hiddenItems.add(8)) }
@@ -122,6 +124,8 @@ it.each((['structural', 'model'] as const).flatMap(colors =>
       await expect(capture).rejects.toThrow(outcome === 'render failure' ? 'GPU failure' : 'PNG encoding failed')
     }
     expect(cloneMaterial.mock.calls.length > 0).toBe(colors === 'structural')
+    expect(controls.zoomTo).toHaveBeenCalledWith(initialCamera.zoom, false)
+    expect(camera.zoom).toBe(initialCamera.zoom)
     expect(controls.fitToSphere.mock.calls[0]![0].radius).toBeCloseTo(
       colors === 'model' ? 0.8 : Math.sqrt(12) * 0.6,
     )

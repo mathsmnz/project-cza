@@ -17,6 +17,12 @@ vi.mock('@/composables/useCustomerIfc', () => ({
   useCustomerIfc: () => ({
     ...actions,
     plans: ref([{ id: 'ground', name: 'Térreo' }]),
+    spaces: {
+      close: vi.fn(), mark: vi.fn(), context: vi.fn(),
+      available: { value: false, subscribe: () => () => {} },
+      state: { value: { status: 'idle', regions: [] }, subscribe: () => () => {} },
+    },
+    goBack: vi.fn(), focusTarget: vi.fn(), canGoBack: ref(false),
     busy: ref(false),
     error: ref('Falha ao carregar'),
     canCapture: ref(true),

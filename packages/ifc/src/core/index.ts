@@ -127,6 +127,8 @@ export function createIfcViewer(
           for (const category of options.excludedCategories ??
             reinforcedEntityExclusions)
             loader.settings.excludedCategories.add(category)
+          // Spaces are read independently. Their solids would obscure the rooms.
+          loader.settings.excludedCategories.add(WEBIFC.IFCSPACE)
           loader.settings.webIfc.COORDINATE_TO_ORIGIN = true
           if (!session.disposed) state.value = { status: 'empty' }
         } catch (cause) {

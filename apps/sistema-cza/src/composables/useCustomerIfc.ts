@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, ref, type Ref } from 'vue'
 import { reinforcedEntityExclusions } from '@cza/ifc/core'
 import { createCameraControls } from '@cza/ifc/camera'
 import { createPlanControls } from '@cza/ifc/plans'
+import { createSpaceExplorer } from '@cza/ifc/spaces/explorer'
 import { createCapture } from '@cza/ifc/capture'
 import { createDimensionControls } from '@cza/ifc/dimensions'
 import { createPresentationControls } from '@cza/ifc/presentation'
@@ -15,7 +16,13 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
     bounds: 'all',
   })
   const camera = createCameraControls(viewer)
+  const gizmoSnap = useIfcState(camera.gizmoSnap)
+  const projection = useIfcState(camera.projection)
+  const autoOrtho = useIfcState(camera.autoOrtho)
+  const canGoBack = useIfcState(camera.canGoBack)
+  const isRolled = useIfcState(camera.isRolled)
   const levels = createPlanControls(viewer)
+  const spaces = createSpaceExplorer(viewer, levels.setCutHeight)
   const sharedPlans = useIfcState(levels.plans)
   const images = createCapture(viewer)
   const dimensions = createDimensionControls(viewer)
@@ -23,7 +30,10 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
   const theme = useIfcState(presentation.theme)
   const hasRoof = useIfcState(presentation.hasRoof)
   const roofHidden = useIfcState(presentation.roofHidden)
+  const xray = useIfcState(presentation.xray)
+  const orientation = useIfcState(presentation.orientation)
   const overlay = useIfcState(dimensions.overlay)
+  const selectedTarget = useIfcState(dimensions.selectedTarget)
   const measuring = useIfcState(dimensions.measuring)
   const snapping = useIfcState(dimensions.snapping)
   const busy = ref(false)
@@ -32,6 +42,7 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
   const captureName = ref('modelo')
   const displayedProjectSelection = ref<{ projectId: string; selectionId: string } | null>(null)
   let generation = 0
+  let inPlan = false
   let closed = false
   let request: AbortController | undefined
   let cancelPicker: (() => void) | undefined
@@ -69,6 +80,8 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
       if (closed || ticket !== generation) return
       const published = await viewer.load(bytes, `${selectionId}.ifc`)
       if (!published || closed || ticket !== generation) return
+      inPlan = false
+      spaces.attach(bytes, `${selectionId}.ifc`)
       originalAsset.value = { url: candidateUrl, name: `${selectionId}.ifc` }
       displayedProjectSelection.value = { projectId, selectionId }
       candidateUrl = undefined // ownership transferred to originalAsset
@@ -104,7 +117,10 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
       const bytes = await file.arrayBuffer()
       if (closed) return
       displayedProjectSelection.value = null
-      await viewer.load(bytes, file.name)
+      if (await viewer.load(bytes, file.name)) {
+        inPlan = false
+        spaces.attach(bytes, file.name)
+      }
       // Deliberately retain the server asset for “Exportar Modelo”.
     } catch {
       if (!closed) error.value = 'Não foi possível importar o arquivo IFC.'
@@ -131,7 +147,7 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
       dimensions.clearSelection()
       const file = await images.capture(captureName.value, {
         colors: 'model',
-        framing: 'origin-scaled',
+        framing: inPlan && spaces.state.value.regions.length ? 'tight-bounds' : 'origin-scaled',
         // Legacy customer capture: 2x renderer size at 2x device pixel ratio.
         resolution: { mode: 'viewport', scale: 4 * (window.devicePixelRatio || 1) },
       })
@@ -170,6 +186,7 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
   return {
     // Use the consuming app's Ref type across supported Vue patch versions.
     plans: computed(() => sharedPlans.value),
+    spaces,
     busy,
     error,
     isEditorReady: computed(
@@ -181,10 +198,37 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
     theme: computed(() => theme.value),
     hasRoof: computed(() => hasRoof.value),
     roofHidden: computed(() => roofHidden.value),
+    xray: computed(() => xray.value),
+    orientation: computed(() => orientation.value),
     overlay: computed(() => overlay.value),
+    selectedTarget: computed(() => selectedTarget.value),
     measuring: computed(() => measuring.value),
     snapping: computed(() => snapping.value),
+    gizmoSnap: computed(() => gizmoSnap.value),
+    projection: computed(() => projection.value),
+    autoOrtho: computed(() => autoOrtho.value),
+    canGoBack: computed(() => canGoBack.value),
+    isRolled: computed(() => isRolled.value),
     setTheme: presentation.setTheme,
+    toggleXray: presentation.toggleXray,
+    setGizmoSnap: camera.setGizmoSnap,
+    setAutoOrtho: camera.setAutoOrtho,
+    setProjection: (mode: 'Perspective' | 'Orthographic') => navigate(() => camera.setProjection(mode)),
+    setIsometric: (corner: 'se' | 'sw' | 'ne' | 'nw') => navigate(() => camera.setIsometric(corner)),
+    focusTarget: (spec: Parameters<typeof camera.focusTarget>[0]) => navigate(() => camera.focusTarget(spec)),
+    focusSelection: () => navigate(async () => {
+      const sel = selectedTarget.value
+      if (!sel) return
+      await camera.focusTarget({ target: sel.target, bounds: sel.bounds, label: sel.kind })
+    }),
+    alignPerpendicularToSelection: () => navigate(async () => {
+      const sel = selectedTarget.value
+      if (!sel?.wallNormal) return
+      await camera.alignPerpendicular(sel.wallNormal, { target: sel.target, bounds: sel.bounds, label: sel.kind })
+    }),
+    goBack: () => navigate(camera.goBack),
+    goHome: () => navigate(camera.goHome),
+    resetUp: () => navigate(camera.resetUp),
     fitToScreen: () => navigate(camera.fitToScreen),
     toggleRoof: () => navigate(async () => { dimensions.reset(); await presentation.toggleRoof() }),
     toggleMeasurement: dimensions.toggleMeasurement,
@@ -198,11 +242,13 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
     selectPlan: (id: string) => navigate(async () => {
       dimensions.reset()
       await levels.selectPlan(id)
+      inPlan = true
       presentation.setPlan(true)
     }),
     resetPlanView: () => navigate(async () => {
       dimensions.reset()
       await levels.resetPlanView()
+      inPlan = false
       presentation.setPlan(false)
     }),
   }

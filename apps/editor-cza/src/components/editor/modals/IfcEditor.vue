@@ -36,9 +36,12 @@
             >
           </template>
           <template v-if="canToggleElements">
+            <SpacePanel
+              architect :explorer="spaces" :plans="plans" :level-id="selectedLevelId"
+              :in-plan="isOrtho" :disabled="operationBusy" :can-go-back="canGoBack"
+              :focus="focusTarget" :back="goBack" :change-plan="changeSpacePlan"
+            />
             <div class="cza-viewer-actions">
-              <UiButton :disabled="operationBusy" @click="resetCamera">Vista Inicial</UiButton>
-              <UiButton :disabled="operationBusy" @click="fitToScreen">Enquadrar Modelo</UiButton>
               <UiButton
                 :disabled="operationBusy || !plans.length"
                 :aria-pressed="isOrtho"
@@ -77,6 +80,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, watch, reactive } from 'vue'
 import { useConfigurationIfc, downloadIfcImage } from '@/composables/useConfigurationIfc'
+import SpacePanel from '@cza/ifc/spaces/SpacePanel.vue'
 import { uploadProjectFile, fetchProtectedFileUrl } from '@/api/axios.ts'
 import { UiDialog, UiButton, UiToast, UiViewerLayout, UiViewerControls } from '@cza/ui'
 
@@ -100,6 +104,10 @@ const {
   state,
   plans,
   toggleableElements,
+  spaces,
+  focusTarget,
+  goBack,
+  canGoBack,
   isEditorReady,
   setupEditor,
   loadFromFile,
@@ -108,7 +116,6 @@ const {
   captureView,
   disposeEditor,
   setElementsVisibility,
-  fitToScreen,
   resetCamera,
   calculateModelArea,
 } = useConfigurationIfc(viewerContainer)
@@ -135,6 +142,15 @@ const recalculateVisibleArea = async () => {
 }
 
 const selectedLevelId = ref<string>('')
+async function changeSpacePlan(id: string) {
+  if (id) {
+    await selectPlan(id)
+    selectedLevelId.value = id
+  } else {
+    await resetPlanView()
+  }
+  isOrtho.value = !!id
+}
 
 const handleLevelChange = (id: string) => {
   selectedLevelId.value = id
@@ -180,6 +196,7 @@ watch(
       }
     } else {
       selectedLevelId.value = ''
+      isOrtho.value = false
     }
   },
   { immediate: true, deep: true },
@@ -301,7 +318,7 @@ async function captureImage() {
   }
   operationBusy.value = true
   try {
-    await selectPlan(currentPlan)
+    if (!isOrtho.value) await selectPlan(currentPlan)
     const file = await captureView(props.ifcFile, { hiddenElementIds: [] })
     if (closed) return
     downloadIfcImage(file)
@@ -316,7 +333,7 @@ async function captureImage() {
   } finally {
     // Reset plan view
     try {
-      if (!closed) await resetPlanView()
+      if (!closed && !isOrtho.value) await resetPlanView()
     } finally {
       operationBusy.value = false
     }

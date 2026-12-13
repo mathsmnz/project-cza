@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <title>Teste do Worker IFC</title>
+  <pre id="output">Verificando análise…</pre>
+  <img hidden src="/wait" alt="" />
+  <script type="module">
+    import { createSpaceAnalysis } from '../../src/spaces/index.ts'
+    import { PerspectiveCamera } from 'three'
+    const output = document.querySelector('#output')
+    const analysis = createSpaceAnalysis()
+    async function check() {
+      const first = await (await fetch('/first.ifc')).arrayBuffer()
+      const bytes = await (await fetch('/base.ifc')).arrayBuffer()
+      const request = {
+        model: 'base',
+        storeyId: '36',
+        revision: '1',
+        bytes,
+        coordination: [
+          1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -8.003710369604795,
+          -0.6588000000000002, 10.355754753195937, 1,
+        ],
+      }
+      const camera = new PerspectiveCamera()
+      let frames = 0
+      const updates = []
+      const stop = analysis.state.subscribe((s) =>
+        updates.push(s.model + ' ' + s.status),
+      )
+      analysis.analyze({ ...request, model: 'variant', bytes: first })
+      await new Promise((r) => setTimeout(r, 30))
+      analysis.analyze(request)
+      const start = performance.now()
+      while (
+        analysis.state.value.status === 'loading' &&
+        performance.now() - start < 15000
+      ) {
+        await new Promise((r) => requestAnimationFrame(r))
+        camera.rotateY(0.01)
+        frames++
+      }
+      const elapsed = performance.now() - start
+      const result = analysis.state.value
+      if (
+        result.status !== 'success' ||
+        result.regions.length !== 4 ||
+        result.model !== 'base' ||
+        !bytes.byteLength ||
+        !first.byteLength ||
+        !camera.rotation.y ||
+        updates.includes('variant success')
+      )
+        throw Error(
+          JSON.stringify({ updates, frames, warnings: result.warnings }),
+        )
+      const cached = performance.now()
+      analysis.analyze(request)
+      if (analysis.state.value.status !== 'success')
+        throw Error('Cache ausente')
+      const cachedMs = performance.now() - cached
+      stop()
+      return JSON.stringify({
+        updates,
+        frames,
+        ms: elapsed,
+        cachedMs,
+        areas: result.regions.map((r) => r.area.m2),
+      })
+    }
+    check()
+      .then((value) => (output.textContent = 'OK ' + value))
+      .catch((error) => (output.textContent = 'ERRO ' + error))
+      .finally(() => {
+        analysis.dispose()
+        fetch('/result', { method: 'POST', body: output.textContent })
+      })
+  </script>
+</html>
