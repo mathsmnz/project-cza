@@ -1,5 +1,7 @@
 # Plano de apresentação e medidas nos visualizadores IFC do CZA
 
+Para o estado atual do gizmo, os refinamentos de navegação e a divisão de trabalho entre Neon e Codex, consulte o [plano de navegação e ambientes](IFC_NAVIGATION_AND_SPACES_PLAN.md).
+
 Melhorar a leitura do modelo com uma vista 3D de maquete, uma planta legível e medidas em planta e em 3D. O runtime é compartilhado entre `sistema-cza` e `editor-cza`. A primeira adoção do estilo visual é no consumidor e cada interface define como apresentar a área do projeto. Edição de geometria, restrições de movimento e gravação de um IFC modificado ficam para um trabalho futuro.
 
 ## Mapa das sugestões

@@ -3,7 +3,6 @@ import * as OBCF from '@thatopen/components-front'
 import * as IFC from 'web-ifc'
 import type { Fragment, FragmentIdMap } from '@thatopen/fragments'
 import type { IfcViewer } from '../core/index'
-import { isGizmoPointer } from '../camera/gizmo'
 import { contextOf } from '../internal/context'
 import { signal } from '../internal/signal'
 import { layoutDimensions, orientedBounds, type DimensionLine, type DimensionValue, type ScreenPoint } from './geometry'
@@ -252,8 +251,7 @@ export function createDimensionControls(viewer: IfcViewer) {
   function reset() { clearSelection(); clearMeasurement() }
   function down(event: PointerEvent) {
     activePointers.add(event.pointerId)
-    gesture = event.isPrimary && event.button === 0 && activePointers.size === 1 &&
-      !isGizmoPointer(canvas, event.clientX, event.clientY)
+    gesture = event.isPrimary && event.button === 0 && activePointers.size === 1
       ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null
     if (gesture && ready() && measuring.value && event.pointerType === 'touch') {
       snap = locate(event, false)
@@ -269,8 +267,7 @@ export function createDimensionControls(viewer: IfcViewer) {
       hoverFrame = 0
       const pointer = hoverEvent
       hoverEvent = null
-      snap = pointer && ready() && measuring.value && !activePointers.size &&
-        !isGizmoPointer(canvas, pointer.clientX, pointer.clientY) ? locate(pointer, false) : null
+      snap = pointer && ready() && measuring.value && !activePointers.size ? locate(pointer, false) : null
       dirty = true
     })
   }

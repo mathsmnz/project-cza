@@ -79,33 +79,25 @@
 
       <!-- Right Panel (Options): scrollable on desktop, flows naturally on mobile -->
       <div class="md:col-span-3 md:h-full md:overflow-y-auto md:min-h-0 flex flex-col">
-        <!-- Saved Design Toolbar -->
+        <!-- Discreet autosave status indicator -->
         <div
-          v-if="currentProject"
-          class="flex flex-wrap items-center justify-between gap-2 px-6 py-3 border-b border-gray-200 bg-gray-50 text-xs"
+          v-if="currentProject && autosaveStatusText"
+          aria-live="polite"
+          class="flex items-center justify-end gap-1.5 px-6 pt-2 pb-1 text-[11px] text-gray-500 select-none"
         >
-          <div class="flex items-center gap-2 text-gray-700">
-            <span class="font-semibold">Cópia salva:</span>
-            <span>
-              {{
-                savedDesignStore.syncStatus === 'SYNCED'
-                  ? `Sincronizado (v${savedDesignStore.localSnapshot?.version ?? 0})`
-                  : savedDesignStore.syncStatus === 'CONFLICT'
-                    ? 'Conflito de versão detectado'
-                    : savedDesignStore.lastSavedAt
-                      ? 'Salvo localmente'
-                      : 'Ainda não salvo'
-              }}
-            </span>
-          </div>
-          <div class="flex items-center gap-2">
-            <UiButton size="sm" variant="secondary" @click="saveLocalDesignCopy">
-              Salvar local
-            </UiButton>
-            <UiButton size="sm" :disabled="savedDesignStore.isSaving" @click="syncDesignOnline">
-              {{ savedDesignStore.isSaving ? 'Salvando...' : 'Salvar online' }}
-            </UiButton>
-          </div>
+          <span
+            class="inline-block w-1.5 h-1.5 rounded-full"
+            :class="
+              savedDesignStore.isSaving
+                ? 'bg-amber-400 animate-pulse'
+                : savedDesignStore.syncStatus === 'CONFLICT'
+                  ? 'bg-red-500'
+                  : savedDesignStore.syncStatus === 'SYNCED'
+                    ? 'bg-emerald-500'
+                    : 'bg-gray-400'
+            "
+          />
+          <span>{{ autosaveStatusText }}</span>
         </div>
 
         <!-- Top 3 Recommended Projects (CBR) -->
@@ -330,17 +322,25 @@ const buildCurrentDesignSnapshot = () => {
   }
 }
 
-const saveLocalDesignCopy = () => {
-  const snap = buildCurrentDesignSnapshot()
-  if (snap) savedDesignStore.saveLocal(snap)
-}
+const autosaveStatusText = computed(() => {
+  if (savedDesignStore.isSaving) return 'Salvando...'
+  if (savedDesignStore.syncStatus === 'CONFLICT') return 'Conflito de versão detectado'
+  if (savedDesignStore.syncStatus === 'SYNCED') {
+    const version = savedDesignStore.localSnapshot?.version
+    return version ? `Salvo automaticamente (v${version})` : 'Salvo automaticamente'
+  }
+  if (savedDesignStore.lastSavedAt) return 'Salvo localmente'
+  return ''
+})
 
-const syncDesignOnline = async () => {
+const autoSyncDesign = debounce(async () => {
   const snap = buildCurrentDesignSnapshot()
-  if (snap && currentProject.value) {
+  if (!snap || !currentProject.value) return
+  savedDesignStore.saveLocal(snap)
+  if (savedDesignStore.syncStatus !== 'CONFLICT') {
     await savedDesignStore.syncOnline(currentProject.value.id, snap, false)
   }
-}
+}, 1500)
 
 const forceKeepLocalVersion = async () => {
   if (currentProject.value) {
@@ -458,14 +458,25 @@ const handleResize = debounce((): void => {
 }, 150)
 
 // ─── Selection watcher ───────────────────────────────────────────────────────
+let isRestoringSavedSelection = false
 watch(selectedInfo, (newVal: string[]) => {
   if (newVal.length !== 0) {
     const sortedCombos = [...newVal].sort()
     dataStore.computeSelectionId(sortedCombos.join(',')).then((uniqueId: string) => {
       displayId.value = uniqueId
+      if (!isRestoringSavedSelection) {
+        const snap = buildCurrentDesignSnapshot()
+        if (snap) savedDesignStore.saveLocal(snap)
+        autoSyncDesign()
+      }
     })
   } else {
     displayId.value = ''
+    if (!isRestoringSavedSelection) {
+      const snap = buildCurrentDesignSnapshot()
+      if (snap) savedDesignStore.saveLocal(snap)
+      autoSyncDesign()
+    }
   }
 })
 
@@ -476,7 +487,11 @@ onMounted(() => {
     void recommendationStore.fetchRecommendations(currentProject.value.id)
     const restored = savedDesignStore.loadLocal(currentProject.value.id)
     if (restored && restored.selectedCombos.length > 0 && selectedInfo.value.length === 0) {
+      isRestoringSavedSelection = true
       selectedInfo.value = [...restored.selectedCombos]
+      nextTick(() => {
+        isRestoringSavedSelection = false
+      })
     }
     savedDesignStore.startPeriodicSnapshot(buildCurrentDesignSnapshot, 60000)
   }

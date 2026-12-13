@@ -6,7 +6,12 @@ import { setupGizmo } from './gizmo'
 export function createCameraControls(viewer: IfcViewer) {
   const ctx = contextOf(viewer)
   ctx.initialized.add(() => {
-    ctx.cleanup.add(setupGizmo(ctx.world))
+    ctx.cleanup.add(setupGizmo(ctx.world, () => ctx.run(async () => {
+      if (!ctx.model) return
+      await fitModel(ctx, 0.05)
+      ctx.world.camera.controls.normalizeRotations()
+      await ctx.world.camera.controls.rotateTo(Math.PI / 4, Math.atan2(Math.SQRT2, 0.65), true)
+    })))
   })
   async function toggleProjection(isOrtho: boolean) {
     const { world, model } = ctx

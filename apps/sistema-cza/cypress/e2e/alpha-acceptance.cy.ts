@@ -1,17 +1,112 @@
 /**
- * CZA Alpha Acceptance Journey (E2E)
+ * CZA Alpha Customer Acceptance Journey (Cypress E2E)
  *
- * Exercises the integrated customer customization flow:
- *   1. Protected route redirects unauthenticated users to /login.
- *   2. Login -> KBRS profile & constraints -> backend KBRS/CBR recommendations.
- *   3. Top-3 "Projetos Recomendados" hover highlighting & selection.
- *   4. No-solution recovery guidance when all options are blocked.
- *   5. Validation & idempotent completion (failed completion never shows success; retry succeeds).
+ * Exercises the full customer journey against the real frontend API contracts:
+ *   1. Unauthenticated access to /options redirects to /login.
+ *   2. Login -> /preflight -> /options (GET /api/projects/v1/{id}/selections +
+ *      POST /api/projects/v1/{id}/recommendations) -> Top Recommended selection ->
+ *      autosave (POST /api/projects/v1/{id}/designs) -> /validation ->
+ *      failed completion (503) never succeeds -> retry (200) -> /editor.
+ *   3. No-solution KBRS recovery banner -> relax adjustable limits -> recommendations restored.
  */
 describe('CZA Alpha Customer Acceptance Journey', () => {
   const projectId = 'proj-alpha-1'
+  // Real SHA-256 hex of "ALC01" matching dataStore.computeSelectionId("ALC01")
+  const selectionId = '8cbe831d4b3b38b281ed5a57c5e1b3b98dfbcb74f16308a52db47b51f20f9375'
 
-  const stubAuth = () => {
+  // Minimal valid 1x1 transparent PNG so <img> loads cleanly in headless browsers
+  const pngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
+  const projectPayload = {
+    id: projectId,
+    name: 'Farroupilha',
+    description: 'Projeto Farroupilha para teste de aceite Alpha.',
+    baseCost: 105569.52,
+    baseValue: 1806.46,
+    baseArea: 58.44,
+    baseResidents: 4,
+    baseIfcFileId: 'base.ifc',
+  }
+
+  const selectionsPayload = {
+    id: 'schema-alpha-1',
+    projectId,
+    label: 'Farroupilha',
+    groups: [
+      {
+        id: 'C',
+        label: 'Adicionar Garagem',
+        combos: [
+          {
+            id: 'e9mdpx5jr',
+            label: 'Para a Lateral',
+            associated: 'ALC01',
+            compat: [],
+          },
+        ],
+        tags: ['farroupilha-garagem'],
+      },
+    ],
+    selections: [
+      {
+        id: selectionId,
+        label: 'ALC01 - AMPLIAÇÃO LATERAL CENTRAL',
+        description: 'Ampliação de garagem lateral respeitando alinhamento.',
+        relatedCombos: ['ALC01'],
+        relatedGroups: ['C'],
+        tags: ['farroupilha-garagem'],
+        cost: 120000,
+        area: 72.5,
+        hasImage: true,
+        hasIfc: true,
+        constraints: {
+          requiresSpaceFront: false,
+          requiresSpaceSide: true,
+          requiresSpaceBack: false,
+          requiresVehicle: true,
+        },
+      },
+    ],
+  }
+
+  const recommendationsPayload = {
+    projectId,
+    catalogueVersion: 'v1',
+    rankingVersion: 'cbr-jaccard-v1',
+    noSolution: false,
+    eligibleCount: 1,
+    ineligibleCount: 0,
+    recoveryHints: [],
+    weights: {
+      aestheticWeight: 0.45,
+      functionalWeight: 0.45,
+      interventionPenalty: 0.1,
+      interventionAcceptanceBonus: 0.1,
+    },
+    recommended: [
+      {
+        rank: 1,
+        selectionId,
+        label: 'ALC01 - AMPLIAÇÃO LATERAL CENTRAL',
+        relatedGroups: ['C'],
+        relatedCombos: ['ALC01'],
+        totalCost: 120000,
+        deltaCost: 14430.48,
+        totalArea: 72.5,
+        explanation: 'Combina com o perfil funcional escolhido.',
+        score: {
+          aestheticJaccard: 0.8,
+          functionalJaccard: 1.0,
+          interventionPenalty: 0,
+          finalScore: 0.9,
+        },
+      },
+    ],
+    ineligible: [],
+  }
+
+  const stubBaseApi = () => {
     cy.intercept('POST', '**/api/auth/v1/login', {
       statusCode: 200,
       body: { accessToken: 'test-access-token', expiresIn: 900 },
@@ -26,98 +121,70 @@ describe('CZA Alpha Customer Acceptance Journey', () => {
       statusCode: 200,
       body: {
         id: 'user-customer-1',
+        username: 'cliente',
         email: 'cliente@cza.local',
-        firstName: 'Cliente',
+        name: 'Cliente',
         lastName: 'Alpha',
         role: 'USER',
-        projects: [projectId],
       },
     }).as('me')
+
+    cy.intercept('GET', '**/api/projects/v1*', {
+      statusCode: 200,
+      body: { content: [projectPayload], totalElements: 1 },
+    }).as('projects')
+
+    cy.intercept('GET', `**/api/projects/v1/${projectId}/selections`, {
+      statusCode: 200,
+      body: selectionsPayload,
+    }).as('getSelections')
+
+    cy.intercept('GET', '**/api/tags/v1/**', {
+      statusCode: 200,
+      body: [],
+    })
+
+    cy.intercept('POST', `**/api/projects/v1/${projectId}/designs`, {
+      statusCode: 200,
+      body: {
+        id: 'design-1',
+        projectId,
+        name: 'Farroupilha - Minha Customização',
+        status: 'DRAFT',
+        version: 1,
+        selectionId,
+        selectedGroups: ['C'],
+        selectedCombos: ['ALC01'],
+        updatedAt: new Date().toISOString(),
+      },
+    }).as('autosaveDesign')
+
+    cy.intercept('POST', '**/api/telemetry/v1', {
+      statusCode: 200,
+      body: { status: 'CUSTOMIZING' },
+    })
+
+    cy.intercept('GET', `**/api/files/v1/serve/${projectId}/*`, (req) => {
+      req.reply({
+        statusCode: 200,
+        headers: { 'content-type': 'image/png' },
+        body: Cypress.Buffer.from(pngBase64, 'base64'),
+      })
+    }).as('serveAsset')
   }
 
-  it('redirects unauthenticated visitors from protected journey routes to /login', () => {
+  it('redirects unauthenticated visitors from protected routes to /login', () => {
     cy.intercept('POST', '**/api/auth/v1/refresh', { statusCode: 401, body: {} })
     cy.visit('/options')
     cy.url().should('include', '/login')
   })
 
-  it('completes KBRS/CBR Top-3 recommendation, no-solution recovery, and idempotent completion', () => {
-    stubAuth()
-
-    cy.intercept('GET', `**/api/projects/v1/${projectId}/customization`, {
-      statusCode: 200,
-      body: {
-        projectId,
-        groups: [
-          {
-            id: 'grp-layout',
-            label: 'Layout',
-            type: 'radio',
-            options: [
-              { id: 'opt-clean', label: 'Planta Integrada' },
-              { id: 'opt-office', label: 'Planta Home Office' },
-            ],
-          },
-        ],
-        combinations: [
-          {
-            id: 'combo-1',
-            label: 'Solução Integrada',
-            associated: ['opt-clean'],
-            hasImage: true,
-            hasIfc: true,
-          },
-          {
-            id: 'combo-2',
-            label: 'Solução Home Office',
-            associated: ['opt-office'],
-            hasImage: true,
-            hasIfc: true,
-          },
-        ],
-      },
-    }).as('getCustomization')
+  it('completes login -> preflight -> KBRS/CBR Top recommendation -> validation -> retry -> completion', () => {
+    stubBaseApi()
 
     cy.intercept('POST', `**/api/projects/v1/${projectId}/recommendations`, {
       statusCode: 200,
-      body: {
-        projectId,
-        catalogueVersion: 'v1',
-        rankingVersion: 'cbr-v1',
-        noSolution: false,
-        eligibleCount: 2,
-        ineligibleCount: 0,
-        weights: { aesthetic: 0.4, functional: 0.4, constraint: 0.2 },
-        recommended: [
-          {
-            rank: 1,
-            selectionId: 'combo-1',
-            label: 'Solução Integrada',
-            relatedOptionIds: ['opt-clean'],
-            score: {
-              aestheticJaccard: 1.0,
-              functionalJaccard: 0.8,
-              interventionPenalty: 0,
-              finalScore: 0.92,
-            },
-            reasons: ['Combina com o estilo escolhido'],
-          },
-          {
-            rank: 2,
-            selectionId: 'combo-2',
-            label: 'Solução Home Office',
-            relatedOptionIds: ['opt-office'],
-            score: {
-              aestheticJaccard: 0.7,
-              functionalJaccard: 0.9,
-              interventionPenalty: 0,
-              finalScore: 0.8,
-            },
-            reasons: ['Atende ao perfil funcional'],
-          },
-        ],
-        ineligible: [],
-      },
+      body: recommendationsPayload,
     }).as('recommendations')
 
     let completeAttempts = 0
@@ -130,8 +197,8 @@ describe('CZA Alpha Customer Acceptance Journey', () => {
       req.reply({
         statusCode: 200,
         body: {
-          sessionId: req.body?.sessionId ?? 'sess-1',
-          status: 'COMPLETED',
+          sessionId: req.body?.sessionId ?? 'sess-alpha-1',
+          status: 'VALIDATED',
           completedAt: new Date().toISOString(),
         },
       })
@@ -142,5 +209,66 @@ describe('CZA Alpha Customer Acceptance Journey', () => {
     cy.get('input[type="password"]').type('Secret123!')
     cy.get('form').submit()
     cy.wait('@login')
+
+    cy.url().should('include', '/preflight')
+    cy.wait('@getSelections')
+    cy.contains('a', 'Avançar').click()
+
+    cy.url().should('include', '/options')
+    cy.wait('@recommendations')
+    cy.contains('Projetos Recomendados (Top 1)').should('be.visible')
+    cy.contains('button', 'ALC01 - AMPLIAÇÃO LATERAL CENTRAL').click()
+
+    cy.contains('button', 'Prosseguir').should('not.be.disabled').click()
+    cy.url().should('include', '/validation')
+    cy.contains('Validação do Projeto').should('be.visible')
+
+    // First attempt fails (503): must NOT navigate and must show retry
+    cy.contains('button', 'Validar e Ver 3D').click()
+    cy.wait('@completeTelemetry')
+    cy.contains('Não foi possível confirmar no servidor').should('be.visible')
+    cy.url().should('include', '/validation')
+
+    // Second attempt succeeds (200): navigates to /editor
+    cy.contains('button', 'Tentar novamente').click()
+    cy.wait('@completeTelemetry')
+    cy.url().should('include', '/editor')
+  })
+
+  it('shows no-solution KBRS recovery guidance and restores recommendations when limits are relaxed', () => {
+    stubBaseApi()
+
+    let callCount = 0
+    cy.intercept('POST', `**/api/projects/v1/${projectId}/recommendations`, (req) => {
+      callCount += 1
+      if (callCount === 1) {
+        req.reply({
+          statusCode: 200,
+          body: {
+            ...recommendationsPayload,
+            noSolution: true,
+            eligibleCount: 0,
+            ineligibleCount: 1,
+            recommended: [],
+            recoveryHints: ['Aumente o orçamento máximo para liberar opções compatíveis.'],
+          },
+        })
+        return
+      }
+      req.reply({ statusCode: 200, body: recommendationsPayload })
+    }).as('recommendationsRecovery')
+
+    cy.visit('/login')
+    cy.get('input[type="email"]').type('cliente@cza.local')
+    cy.get('input[type="password"]').type('Secret123!')
+    cy.get('form').submit()
+    cy.wait('@login')
+
+    cy.contains('a', 'Avançar').click()
+    cy.wait('@recommendationsRecovery')
+    cy.contains('Nenhuma alternativa atende a todos os limites atuais.').should('be.visible')
+    cy.contains('button', 'Remover limites ajustáveis (orçamento/área)').click()
+    cy.wait('@recommendationsRecovery')
+    cy.contains('Projetos Recomendados (Top 1)').should('be.visible')
   })
 })

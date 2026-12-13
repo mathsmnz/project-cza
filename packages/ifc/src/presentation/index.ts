@@ -5,6 +5,7 @@ import type { IfcViewer } from '../core/index'
 import { contextOf } from '../internal/context'
 import { fitModel } from '../internal/fit'
 import { signal } from '../internal/signal'
+import { createStudioMaterials } from './materials'
 
 export type StudioTheme = 'light' | 'dark'
 
@@ -14,38 +15,47 @@ export function createPresentationControls(viewer: IfcViewer) {
   const hasRoof = signal(false)
   const roofHidden = signal(false)
   const roofIds = new Set<number>()
-  const ambient = new THREE.HemisphereLight(0xf5faff, 0x9c9a8c, 1.45)
+  const ambient = new THREE.HemisphereLight(0xf2f8ff, 0x898775, 1.7)
   const key = new THREE.DirectionalLight(0xfff3df, 2)
   const fill = new THREE.DirectionalLight(0xc5d9ef, 0.65)
   const originalLights = new Map<THREE.Light, boolean>()
+  const materials = createStudioMaterials()
   let shadowMapEnabled = false
+  let shadowMapType: THREE.ShadowMapType = THREE.PCFShadowMap
   let toneMapping: THREE.ToneMapping = THREE.NoToneMapping
+  let postproduction = true
   let exposure = 1
   let gridHeight = 0
+  let gridDistance = 500
+  let studioGridDistance = 40
   let gridColor: THREE.Color | undefined
   let inPlan = false
 
   function apply() {
     const { world, grid } = ctx
-    const renderer = world?.renderer?.three
-    if (!renderer) return
+    const worldRenderer = world?.renderer
+    if (!worldRenderer) return
+    const renderer = worldRenderer.three
     const dark = theme.value === 'dark'
     world.scene.three.background = new THREE.Color(inPlan ? 0xffffff : dark ? 0x151e29 : 0xe9eeeb)
     renderer.toneMapping = inPlan ? toneMapping : THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = inPlan ? exposure : 1.08
+    // The studio uses the same direct render path as the approved HTML.
+    // Keep the SDK's contours and ambient occlusion available for the plans.
+    worldRenderer.postproduction.enabled = inPlan && postproduction
     renderer.shadowMap.enabled = inPlan ? shadowMapEnabled : true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = inPlan ? shadowMapType : THREE.PCFSoftShadowMap
     for (const [light, visible] of originalLights) light.visible = inPlan && visible
     ambient.visible = key.visible = fill.visible = !inPlan
+    ambient.intensity = dark ? 1.6 : 1.7
+    fill.intensity = dark ? 0.8 : 0.65
     if (grid) {
       grid.three.position.y = inPlan || !ctx.model ? gridHeight : ctx.model.boundingBox.min.y - 0.02
-      grid.config.color.set(inPlan && gridColor ? gridColor : dark ? 0x486071 : 0xaab9b0)
+      grid.config.distance = inPlan ? gridDistance : studioGridDistance
+      grid.config.color.set(inPlan && gridColor ? gridColor : dark ? 0x5a7588 : 0xd2ddd5)
     }
     for (const fragment of ctx.model?.items ?? []) {
-      const materials = Array.isArray(fragment.mesh.material) ? fragment.mesh.material : [fragment.mesh.material]
-      fragment.mesh.castShadow = !inPlan && materials.every(material => !material.transparent)
-      fragment.mesh.receiveShadow = !inPlan
-      for (const material of materials) material.needsUpdate = true
+      materials.apply(fragment.mesh, !inPlan)
     }
   }
 
@@ -55,6 +65,7 @@ export function createPresentationControls(viewer: IfcViewer) {
     const center = bounds.getCenter(new THREE.Vector3())
     const size = bounds.getSize(new THREE.Vector3())
     const span = Math.max(size.x, size.y, size.z, 1)
+    studioGridDistance = Math.max(8, span * 3.5)
     key.target.position.copy(center)
     key.position.copy(center).add(new THREE.Vector3(-span, 1.5 * span, span))
     fill.target.position.copy(center)
@@ -84,10 +95,13 @@ export function createPresentationControls(viewer: IfcViewer) {
     const { world, grid } = ctx
     if (!world.renderer) return
     const renderer = world.renderer.three
+    postproduction = world.renderer.postproduction.enabled
     toneMapping = renderer.toneMapping
     exposure = renderer.toneMappingExposure
     shadowMapEnabled = renderer.shadowMap.enabled
+    shadowMapType = renderer.shadowMap.type
     gridHeight = grid?.three.position.y ?? 0
+    gridDistance = grid?.config.distance ?? 500
     gridColor = grid?.config.color.clone()
     world.scene.three.traverse(object => {
       if (object instanceof THREE.Light) originalLights.set(object, object.visible)
@@ -97,10 +111,11 @@ export function createPresentationControls(viewer: IfcViewer) {
     key.shadow.bias = -0.00012
     key.shadow.normalBias = 0.018
     world.scene.three.add(ambient, key, key.target, fill, fill.target)
-    ctx.cleanup.add(() => key.shadow.dispose())
+    ctx.cleanup.add(() => { materials.clear(); key.shadow.dispose() })
     apply()
   })
   ctx.cleared.add(() => {
+    materials.clear()
     roofIds.clear()
     hasRoof.value = false
     roofHidden.value = false
