@@ -541,16 +541,24 @@ export function createDemoAdapter(
         lastUpdate: now(),
       });
     }
-    if (path === "/api/telemetry/v1") {
-      if (method === "GET") return response(db.telemetry);
-      if (method === "POST") {
-        const record = {
-          ...body,
-          id: Math.max(0, ...db.telemetry.map((t) => t.id)) + 1,
-        };
-        db.telemetry.push(record);
-        return response(record, 201);
-      }
+    const telemetryPath = "/api/telemetry/v1";
+    const completing = path === telemetryPath + "/complete";
+    if (path === telemetryPath && method === "GET")
+      return response(db.telemetry);
+    if (method === "POST" && (path === telemetryPath || completing)) {
+      if (!body.sessionId) return fail(400, "Telemetry session ID is required");
+      const existing = db.telemetry.find((t) => t.sessionId === body.sessionId);
+      // A delayed periodic ping must not overwrite the final selection.
+      if (existing?.status === "VALIDATED" && !completing)
+        return response(existing, 201);
+      const record: TelemetryData = {
+        ...body,
+        id: existing?.id ?? Math.max(0, ...db.telemetry.map((t) => t.id)) + 1,
+        status: completing ? "VALIDATED" : body.status,
+      };
+      if (existing) Object.assign(existing, record);
+      else db.telemetry.push(record);
+      return response(record, completing ? 200 : 201);
     }
     if (
       parts.slice(0, 3).join("/") === "api/telemetry/v1" &&

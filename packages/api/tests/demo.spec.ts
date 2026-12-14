@@ -9,6 +9,12 @@ import {
   fetchCustomerDesigns,
   deleteCustomerDesign,
 } from "../src/designs";
+import {
+  completeTelemetry,
+  createTelemetry,
+  getAllTelemetry,
+} from "../src/telemetry";
+import type { CreateTelemetryRequest } from "../src/types";
 import axios from "axios";
 import seed from "../src/demo/seed.json";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -217,6 +223,42 @@ describe("in-memory demo backend", () => {
         })
       ).data,
     ).toBe(false);
+  });
+
+  it("completes telemetry offline and keeps one validated record across retries and late pings", async () => {
+    const api = client();
+    const ping: CreateTelemetryRequest = {
+      userId: "demo-admin",
+      sessionId: "offline-session",
+      status: "CUSTOMIZING",
+      sessionStart: new Date().toISOString(),
+      groupSelections: {},
+      comboSelections: {},
+      finalSelection: [],
+      abandonedSelections: [],
+      activeTags: [],
+      abandonedTags: [],
+      activeConstraints: [],
+      abandonedConstraints: [],
+      problemSpace: { isDemoOrTest: "true" },
+      formSubmissions: 0,
+      formResets: 0,
+      elapsedTime: 10,
+    };
+    const first = await createTelemetry(api, ping);
+    const done = { ...ping, finalSelection: ["ALC01"], formSubmissions: 1 };
+    const saved = await completeTelemetry(api, done);
+    expect(saved).toMatchObject({ ...done, id: first.id, status: "VALIDATED" });
+    expect(await completeTelemetry(api, done)).toEqual(saved);
+    expect(await createTelemetry(api, ping)).toEqual(saved);
+    const sessions = await getAllTelemetry(api);
+    expect(sessions.filter((t) => t.sessionId === ping.sessionId)).toHaveLength(
+      1,
+    );
+    expect(await completeTelemetry(client(), done)).toMatchObject({
+      sessionId: ping.sessionId,
+      status: "VALIDATED",
+    });
   });
 
   it("keeps tags, telemetry and statistics in memory and rejects unknown routes", async () => {
