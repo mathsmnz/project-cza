@@ -1,10 +1,11 @@
+import { DEMO_MODE } from '@cza/api/demo-mode'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useProjectsStore } from '@/stores/projects'
 import { evaluateProjectRecommendations } from '@/api/axios'
 import type { RecommendationRequest, RecommendationResponse } from '@cza/api/recommendations'
 
-const STORAGE_PREFIX = 'cza_customer_profile_'
+const STORAGE_PREFIX = (DEMO_MODE ? 'demo_' : '') + 'cza_customer_profile_'
 
 export const useRecommendationStore = defineStore('recommendation', () => {
   const projectsStore = useProjectsStore()

@@ -104,6 +104,7 @@
 </template>
 
 <script setup lang="ts">
+import { DEMO_MODE } from '@cza/api/demo-mode'
 import { computed, ref, onMounted, watch } from 'vue'
 import { useDataStore } from '@/stores/data.js'
 import { useCustomerIfc } from '@/composables/useCustomerIfc'
@@ -187,8 +188,19 @@ async function resetView() {
 }
 
 // Setup scene on mount
-const retryProject = () => loadProject(currentProject.value?.id, selectionId)
-onMounted(retryProject)
+const retryProject = () => {
+  const project = currentProject.value
+  const baseId = DEMO_MODE ? project?.baseIfcFileId?.replace(/\.ifc$/i, '') : undefined
+  return loadProject(project?.id, selectionId || baseId || '')
+}
+onMounted(() => {
+  // A direct demo URL can mount before silent sign-in populates the project.
+  if (DEMO_MODE && !currentProject.value) {
+    watch(currentProject, retryProject, { once: true })
+    return
+  }
+  return retryProject()
+})
 </script>
 
 <style scoped>

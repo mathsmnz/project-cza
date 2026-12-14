@@ -1,5 +1,16 @@
+import {
+  evaluateProjectRecommendations,
+  fetchRecommendationConfig,
+  updateRecommendationConfig,
+} from "../src/recommendations";
+import {
+  createCustomerDesign,
+  updateCustomerDesign,
+  fetchCustomerDesigns,
+  deleteCustomerDesign,
+} from "../src/designs";
 import axios from "axios";
-import seed from '../src/demo/seed.json';
+import seed from "../src/demo/seed.json";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDemoAdapter } from "../src/demo/adapter";
 import {
@@ -28,6 +39,88 @@ afterEach(() => {
 });
 
 describe("in-memory demo backend", () => {
+  it("ranks the offline catalog and explains mandatory and adjustable exclusions", async () => {
+    const api = client();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => {
+        throw Error("unexpected network");
+      }),
+    );
+    const pid = seed.projects[0]!.id;
+    const result = await evaluateProjectRecommendations(api, pid, {
+      preferredFunctionalTagIds: ["farroupilha-garagem"],
+    });
+    expect(result.totalEvaluated).toBe(16);
+    expect(result.recommended).toEqual(result.rankedEligible.slice(0, 3));
+    expect(result.recommended[0]?.score.matchedFunctionalTags).toContain(
+      "Garagem",
+    );
+    const blocked = await evaluateProjectRecommendations(api, pid, {
+      spaceSide: false,
+      maxTotalCost: 1,
+    });
+    expect(blocked.noSolution).toBe(true);
+    expect(blocked.ineligibleCount).toBe(16);
+    expect(blocked.recoveryHints.length).toBeGreaterThan(0);
+    expect(
+      blocked.ineligible.flatMap((i) => i.blockingReasons.map((r) => r.code)),
+    ).toEqual(
+      expect.arrayContaining([
+        "SPACE_SIDE_REQUIRED",
+        "MAX_TOTAL_COST_EXCEEDED",
+      ]),
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("applies local configuration only to the current demo", async () => {
+    const api = client();
+    const pid = seed.projects[0]!.id;
+    const cfg = await fetchRecommendationConfig(api, pid);
+    await updateRecommendationConfig(api, pid, { ...cfg, functionalWeight: 0 });
+    const result = await evaluateProjectRecommendations(api, pid, {
+      preferredFunctionalTagIds: ["farroupilha-garagem"],
+    });
+    expect(result.appliedConfig.functionalWeight).toBe(0);
+    expect(
+      result.rankedEligible.every((s) => s.score.semanticScore === 0),
+    ).toBe(true);
+    expect(await fetchRecommendationConfig(client(), pid)).toEqual(cfg);
+  });
+
+  it("keeps designs local and supports conflicts, overwrite and deletion", async () => {
+    const api = client();
+    const pid = seed.projects[0]!.id;
+    const input = {
+      name: "Casa",
+      selectedGroups: ["C"],
+      selectedCombos: ["ALC01"],
+      profileData: { spaceSide: true },
+    };
+    const first = await createCustomerDesign(api, pid, input);
+    const update = { ...input, name: "Casa 2", expectedVersion: first.version };
+    const next = await updateCustomerDesign(api, pid, first.id, update);
+    expect(next.version).toBe(first.version + 1);
+    expect(await fetchCustomerDesigns(api, pid)).toEqual([next]);
+    expect(await fetchCustomerDesigns(client(), pid)).toEqual([]);
+    await expect(
+      updateCustomerDesign(api, pid, first.id, update),
+    ).rejects.toMatchObject({
+      response: {
+        status: 409,
+        data: { code: "DESIGN_VERSION_CONFLICT", onlineDesign: next },
+      },
+    });
+    const forced = await updateCustomerDesign(api, pid, first.id, {
+      ...update,
+      forceOverwrite: true,
+    });
+    expect(forced.version).toBe(next.version + 1);
+    await deleteCustomerDesign(api, pid, first.id);
+    expect(await fetchCustomerDesigns(api, pid)).toEqual([]);
+  });
+
   it("persists project and editor saves until a fresh page database is created", async () => {
     const api = client();
     const project = await createProject(api, {
@@ -136,9 +229,13 @@ describe("in-memory demo backend", () => {
         projectId: "demo-house",
       })
     ).data;
-    expect((await api.get("/api/tags/all/demo-house")).data).toHaveLength(seed.tags.length + 1);
+    expect((await api.get("/api/tags/all/demo-house")).data).toHaveLength(
+      seed.tags.length + 1,
+    );
     await api.delete(`/api/tags/${tag.id}`);
-    expect((await api.get("/api/tags/all/demo-house")).data).toHaveLength(seed.tags.length);
+    expect((await api.get("/api/tags/all/demo-house")).data).toHaveLength(
+      seed.tags.length,
+    );
     await api.post("/api/telemetry/v1", {
       userId: "demo-admin",
       sessionId: "session",

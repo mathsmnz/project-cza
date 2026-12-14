@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import * as OBC from '@thatopen/components'
 import * as OBCF from '@thatopen/components-front'
 import * as WEBIFC from 'web-ifc'
+import wasmUrl from 'web-ifc/web-ifc.wasm?url'
+import threadedWasmUrl from 'web-ifc/web-ifc-mt.wasm?url'
 import { register, type Context } from '../internal/context'
 import { signal, type Readable } from '../internal/signal'
 import { createSession } from '../internal/session'
@@ -123,7 +125,15 @@ export function createIfcViewer(
           observer = new ResizeObserver(() => world.renderer?.resize())
           observer.observe(container)
           components.init()
-          await loader.setup()
+          // Resolve the installed web-ifc binaries through Vite, without CDN discovery.
+          await loader.setup({
+            autoSetWasm: false,
+            customLocateFileHandler: (file: string, prefix: string) => {
+              if (file === 'web-ifc.wasm') return wasmUrl
+              if (file === 'web-ifc-mt.wasm') return threadedWasmUrl
+              return prefix + file
+            },
+          })
           for (const category of options.excludedCategories ??
             reinforcedEntityExclusions)
             loader.settings.excludedCategories.add(category)

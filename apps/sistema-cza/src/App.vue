@@ -17,7 +17,7 @@ onMounted(() => {
     class="grid grid-rows-[auto_minmax(0,1fr)] h-dvh w-full min-w-0 font-montserrat overflow-hidden"
   >
     <header>
-      <div v-if="DEMO_MODE" role="status" class="bg-amber-100 text-amber-950 text-center text-sm px-3 py-1">Modo demonstração — alterações são apagadas ao recarregar.</div>
+      <div v-if="DEMO_MODE" role="status" class="bg-amber-100 text-amber-950 text-center text-sm px-3 py-1">Demonstração offline — o perfil e o rascunho ficam neste navegador. Os dados simulados são reiniciados ao recarregar.</div>
       <JourneyNavBar />
     </header>
 

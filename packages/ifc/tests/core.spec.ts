@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { IfcLoader } from '@thatopen/components'
+import wasmUrl from 'web-ifc/web-ifc.wasm?url'
+import threadedWasmUrl from 'web-ifc/web-ifc-mt.wasm?url'
 import * as THREE from 'three'
 
 const mocks = vi.hoisted(() => ({
@@ -102,6 +105,17 @@ beforeEach(() => {
 })
 
 describe('viewer ownership and loading', () => {
+  it('uses bundled IFC binaries without CDN discovery', async () => {
+    const viewer = createIfcViewer()
+    await viewer.initialize({} as HTMLElement)
+    const loader = mocks.instances[0].get(IfcLoader)
+    const options = loader.setup.mock.calls[0][0]
+    expect(options.autoSetWasm).toBe(false)
+    expect(options.customLocateFileHandler('web-ifc.wasm', '')).toBe(wasmUrl)
+    expect(options.customLocateFileHandler('web-ifc-mt.wasm', '')).toBe(threadedWasmUrl)
+    await viewer.dispose()
+  })
+
   it('creates independent managers/worlds and disposes each exactly once', async () => {
     const a = createIfcViewer()
     const b = createIfcViewer()

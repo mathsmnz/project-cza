@@ -1,4 +1,7 @@
 import { AxiosError, AxiosHeaders, type AxiosAdapter } from "axios";
+import type { CustomerDesign, UpdateCustomerDesignRequest } from "../designs";
+import type { RecommendationConfigResponse } from "../recommendations";
+import { defaultConfig, evaluate } from "./recommendations";
 import seed from "./seed.json";
 import { bundledAssets } from "./assets";
 import type {
@@ -50,6 +53,8 @@ export function createDemoAdapter(
   initial: DemoSeed = seed as DemoSeed,
 ): AxiosAdapter {
   const db = clone(initial);
+  const configs = new Map<string, RecommendationConfigResponse>();
+  const designs = new Map<string, CustomerDesign>();
   for (const invitation of db.invitations) {
     invitation.registrationLink = localLink(
       `/activate?token=${encodeURIComponent(invitation.token)}`,
@@ -196,6 +201,114 @@ export function createDemoAdapter(
         Object.assign(project, body, { id: project.id, updatedAt: now() });
         return response(project);
       }
+      if (parts.length === 5 && parts[4] === "recommendation-config") {
+        const cfg = configs.get(project.id) ?? defaultConfig(project.id);
+        if (method === "GET") return response(cfg);
+        if (method === "PUT") {
+          const {
+            aestheticWeight,
+            functionalWeight,
+            interventionPenalty,
+            interventionAcceptanceBonus,
+          } = body;
+          const weights = {
+            aestheticWeight,
+            functionalWeight,
+            interventionPenalty,
+            interventionAcceptanceBonus,
+          };
+          if (Object.values(weights).some((n) => !Number.isFinite(n) || n < 0))
+            fail(400, "Pesos inválidos");
+          const updated = { ...cfg, ...weights };
+          configs.set(project.id, updated);
+          return response(updated);
+        }
+      }
+      if (
+        parts.length === 5 &&
+        parts[4] === "recommendations" &&
+        method === "POST"
+      ) {
+        const selections =
+          db.schemas.find((s) => s.projectId === project.id)?.selections ?? [];
+        return response(
+          evaluate(
+            project,
+            selections,
+            db.tags,
+            configs.get(project.id) ?? defaultConfig(project.id),
+            body,
+          ),
+        );
+      }
+      if (parts[4] === "designs" && parts.length <= 6) {
+        const userId =
+          currentUserId ?? fail(401, "Entre para acessar os projetos salvos.");
+        const owned = (d: CustomerDesign) =>
+          d.projectId === project.id && d.userId === userId;
+        const designId = parts[5];
+        if (!designId && method === "GET")
+          return response(
+            [...designs.values()]
+              .filter(owned)
+              .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+          );
+        const previous = designId ? required(designs.get(designId)) : undefined;
+        if (previous && !owned(previous))
+          fail(404, "Projeto salvo não encontrado");
+        if (previous && method === "DELETE") {
+          designs.delete(previous.id);
+          return response(null, 204);
+        }
+        if (
+          (!previous && method === "POST") ||
+          (previous && method === "PUT")
+        ) {
+          const request: UpdateCustomerDesignRequest = body;
+          if (
+            previous &&
+            !request.forceOverwrite &&
+            request.expectedVersion != null &&
+            request.expectedVersion !== previous.version
+          ) {
+            const message = "A versão salva foi alterada.";
+            throw new AxiosError(
+              message,
+              "ERR_BAD_REQUEST",
+              config,
+              undefined,
+              response(
+                {
+                  code: "DESIGN_VERSION_CONFLICT",
+                  message,
+                  onlineDesign: previous,
+                },
+                409,
+              ),
+            );
+          }
+          if (!request.name?.trim()) fail(400, "Informe um nome");
+          const timestamp = now();
+          const design: CustomerDesign = {
+            id: previous?.id ?? id(),
+            projectId: project.id,
+            userId,
+            name: request.name.trim(),
+            status: request.status?.trim() || previous?.status || "DRAFT",
+            version: previous ? previous.version + 1 : 0,
+            selectionId: request.selectionId ?? null,
+            selectedGroups: request.selectedGroups ?? [],
+            selectedCombos: request.selectedCombos ?? [],
+            profileData: request.profileData ?? {},
+            totalCost: request.totalCost ?? null,
+            totalArea: request.totalArea ?? null,
+            createdAt: previous?.createdAt ?? timestamp,
+            updatedAt: timestamp,
+          };
+          designs.set(design.id, design);
+          return response(design, previous ? 200 : 201);
+        }
+      }
       if (parts[4] === "selections") {
         if (method === "GET")
           return response(
@@ -214,6 +327,9 @@ export function createDemoAdapter(
       }
       if (parts[4] === "delete" && method === "POST") {
         if (body !== "DEMO") fail(400, "Use confirmation code DEMO");
+        configs.delete(project.id);
+        for (const design of designs.values())
+          if (design.projectId === project.id) designs.delete(design.id);
         db.projects = db.projects.filter((p) => p.id !== project.id);
         db.schemas = db.schemas.filter((s) => s.projectId !== project.id);
         db.tags = db.tags.filter((t) => t.projectId !== project.id);

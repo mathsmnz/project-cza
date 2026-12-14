@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@cza/api/demo-mode'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import {
@@ -22,7 +23,7 @@ export interface LocalDesignSnapshot {
   updatedAt: string
 }
 
-const LOCAL_KEY_PREFIX = 'cza_saved_design_local_'
+const LOCAL_KEY_PREFIX = (DEMO_MODE ? 'demo_' : '') + 'cza_saved_design_local_'
 
 export const useSavedDesignStore = defineStore('savedDesign', () => {
   const localSnapshot = ref<LocalDesignSnapshot | null>(null)
@@ -34,6 +35,7 @@ export const useSavedDesignStore = defineStore('savedDesign', () => {
   const errorMessage = ref<string | null>(null)
   let snapshotTimer: number | null = null
 
+  const demoIds = new Set<string>()
   const storageKey = (projectId: string) => `${LOCAL_KEY_PREFIX}${projectId}`
 
   const loadLocal = (projectId: string): LocalDesignSnapshot | null => {
@@ -42,6 +44,11 @@ export const useSavedDesignStore = defineStore('savedDesign', () => {
       const raw = localStorage.getItem(storageKey(projectId))
       if (!raw) return null
       const parsed = JSON.parse(raw) as LocalDesignSnapshot
+      // The simulated server starts empty on each full reload.
+      if (DEMO_MODE && parsed.onlineDesignId && !demoIds.has(parsed.onlineDesignId)) {
+        parsed.onlineDesignId = null
+        parsed.version = 0
+      }
       localSnapshot.value = parsed
       lastSavedAt.value = parsed.updatedAt
       syncStatus.value = parsed.onlineDesignId ? 'DIRTY' : 'LOCAL_ONLY'
@@ -117,6 +124,7 @@ export const useSavedDesignStore = defineStore('savedDesign', () => {
         })
       }
 
+      if (DEMO_MODE) demoIds.add(saved.id)
       saveLocal({
         onlineDesignId: saved.id,
         projectId: saved.projectId,

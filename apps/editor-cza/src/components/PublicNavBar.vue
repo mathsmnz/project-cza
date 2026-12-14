@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DEMO_MODE } from '@cza/api/demo-mode'
 import { UiAccountIdentity, UiPublicHeader } from '@cza/ui'
 import ProjectSelector from '@/components/editor/ProjectSelector.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -15,7 +16,7 @@ const { isAuthenticated, user } = storeToRefs(useAuthStore())
         ><UiAccountIdentity
           :name="[user?.name, user?.lastname].filter(Boolean).join(' ')"
           :image="
-            user?.username
+            !DEMO_MODE && user?.username
               ? `https://api.dicebear.com/9.x/dylan/svg?seed=${encodeURIComponent(user.username)}`
               : undefined
           "

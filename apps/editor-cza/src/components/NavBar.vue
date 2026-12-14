@@ -67,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+import { DEMO_MODE } from '@cza/api/demo-mode'
 import { useAuthStore } from '@/stores/auth'
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
@@ -77,7 +78,7 @@ const auth = useAuthStore()
 const { isAuthenticated, user } = storeToRefs(auth)
 
 const profilePicUrl = computed(() =>
-  user.value?.username
+  !DEMO_MODE && user.value?.username
     ? `https://api.dicebear.com/9.x/dylan/svg?seed=${user.value.username}`
     : null,
 )

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DEMO_MODE } from '@cza/api/demo-mode'
 import { UiAccountIdentity, UiPublicHeader } from '@cza/ui'
 import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
@@ -23,7 +24,7 @@ const { user, isAuthenticated } = storeToRefs(useAuthStore())
           class="cza-header-identity"
           :name="[user?.name, user?.lastname].filter(Boolean).join(' ')"
           :image="
-            user?.username
+            !DEMO_MODE && user?.username
               ? `https://api.dicebear.com/9.x/dylan/svg?seed=${encodeURIComponent(user.username)}`
               : undefined
           "

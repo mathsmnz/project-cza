@@ -16,6 +16,22 @@ demo mode. This is a Vite build-time flag: changing a deployment environment
 after building requires a rebuild. Normal builds use the backend by default.
 An explicit environment value `VITE_DEMO_MODE=false` overrides `.env.demo`.
 
+### Offline use
+
+Install dependencies and prepare pnpm before disconnecting. Serve each built app
+over localhost with its preview command. Opening index.html via file:// is not
+supported. A local server must stay running. There is no service worker.
+In demo mode, system fonts and account initials replace remote fonts and avatars.
+The IFC viewer loads the installed web-ifc binaries from the build in all modes.
+In the customer demo, opening /editor without a selection loads the base model.
+
+Recommendations use the current catalog, tags and constraints, with the Java
+service's default weights and Jaccard scoring. Recommendation settings and
+versioned customer designs (including conflict handling) use the page's
+simulated database. ARM uses the dashboard's bundled example rules.
+
+### Data
+
 Edit `packages/api/src/demo/seed.json` to provide the demo dataset. It contains
 users, projects, customization schemas, tags, invitations, recoveries, telemetry,
 and optional files. Inline text uses `projectId`, `fileName`, `content`, `type`;
@@ -91,7 +107,6 @@ no email is sent and no real passwords are stored or checked.
 All API reads and writes, including file uploads, use memory in the current page.
 Navigating Vue routes preserves changes; reloading restores the JSON seed.
 Separate apps/tabs each have their own copy: changes are not synchronized between
-dashboard, editor, and customer tabs. No demo data or auth is written to cookies,
-localStorage, sessionStorage, or the backend. Unsupported API routes fail locally
+dashboard, editor, and customer tabs. The simulated API and authentication are in memory. The customer UI keeps its profile and latest draft under separate demo keys in localStorage. After reload, the draft can be saved again as a new simulated design. Unsupported API routes fail locally
 with 501 rather than falling back to HTTP. Normal backend/auth behavior is retained
 when the flag is off. The demo banner identifies this mode in every app.
