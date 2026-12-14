@@ -1,8 +1,10 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "tui",
+  "globalDependencies": ["demo-fonts.ts"],
   "globalEnv": [
     "VITE_DEMO_MODE",
+    "VITE_BASE_API_PATH",
     "VITE_API_URL",
     "NEXT_PUBLIC_API_URL",
     "DB_NAME",
@@ -19,12 +21,6 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".next/**", "dist/**", "!.next/cache/**"]
-    },
-    "editor-cza#build": {
-      "outputs": ["dist/**"]
-    },
-    "sistema-cza#build": {
-      "outputs": ["dist/**"]
     },
     "lint": {
       "dependsOn": ["^lint"]

@@ -155,6 +155,7 @@ export const useTelemetryStore = defineStore('telemetry', {
     },
 
     startPeriodicPings() {
+      if (DEMO_MODE) return
       if (this.pingIntervalId !== null) {
         window.clearInterval(this.pingIntervalId)
       }
@@ -223,11 +224,12 @@ export const useTelemetryStore = defineStore('telemetry', {
       if (!this.userId || !this.sessionId) {
         return false
       }
-      this.isSubmitting = true
       this.error = null
       if (countSubmission) {
         this.formSubmissions++
       }
+      if (DEMO_MODE) return true
+      this.isSubmitting = true
       try {
         await createTelemetry(this.buildPayload())
         return true
@@ -249,7 +251,8 @@ export const useTelemetryStore = defineStore('telemetry', {
       this.status = 'VALIDATED'
       this.formSubmissions++
       try {
-        await completeTelemetry(this.buildPayload())
+        // Demo validation is local and must never wait for a telemetry endpoint.
+        if (!DEMO_MODE) await completeTelemetry(this.buildPayload())
         this.stopPeriodicPings()
         return { ok: true }
       } catch (err) {

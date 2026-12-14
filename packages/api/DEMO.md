@@ -18,6 +18,11 @@ An explicit environment value `VITE_DEMO_MODE=false` overrides `.env.demo`.
 
 ### Offline use
 
+Customer telemetry stays in the page store in demo mode. Validation opens the
+3D viewer without sending periodic updates or a completion request. The
+dashboard displays its own seeded telemetry.
+
+
 Install dependencies and prepare pnpm before disconnecting. Serve each built app
 over localhost with its preview command. Opening index.html via file:// is not
 supported. A local server must stay running. There is no service worker.
