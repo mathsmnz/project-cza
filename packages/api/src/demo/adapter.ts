@@ -70,6 +70,7 @@ export function createDemoAdapter(
     ]),
   );
   let currentUserId: string | null = db.users[0]?.id ?? null;
+  const importedHashes = new Map<string, string>();
 
   return async (config) => {
     const method = (config.method ?? "get").toUpperCase();
@@ -337,11 +338,44 @@ export function createDemoAdapter(
     }
 
     if (parts.slice(0, 3).join("/") === "api/files/v1") {
+      if (
+        method === "GET" &&
+        parts.length === 6 &&
+        parts[4] === "spaces" &&
+        parts[5] === "archives"
+      ) {
+        required(db.projects.find((p) => p.id === parts[3]));
+        const prefix = parts[3] + "/";
+        const archives: string[] = [];
+        for (const key of files.keys()) {
+          if (!key.startsWith(prefix)) continue;
+          const name = key.slice(prefix.length);
+          const match = /^([^/]+)\.spaces-v1-([a-f0-9]{64})\.json$/.exec(name);
+          if (!match) continue;
+          const model = prefix + match[1] + ".ifc";
+          const hash = importedHashes.get(model);
+          if (files.has(model) && (!hash || hash === match[2]))
+            archives.push(name);
+        }
+        return response(archives.sort());
+      }
       if (method === "POST" && parts.length === 3 && body instanceof FormData) {
         const file = body.get("file");
         const projectId = String(body.get("projectId"));
         required(db.projects.find((p) => p.id === projectId));
         if (!(file instanceof File)) return fail(400, "A file is required");
+        if (file.name.endsWith(".ifc") && crypto.subtle) {
+          const digest = await crypto.subtle.digest(
+            "SHA-256",
+            await file.arrayBuffer(),
+          );
+          importedHashes.set(
+            `${projectId}/${file.name}`,
+            Array.from(new Uint8Array(digest), (n) =>
+              n.toString(16).padStart(2, "0"),
+            ).join(""),
+          );
+        }
         files.set(`${projectId}/${file.name}`, file);
         return response(
           {

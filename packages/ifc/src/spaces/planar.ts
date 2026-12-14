@@ -173,6 +173,42 @@ function project(ring: Ring, axis: XZ) {
   return [Math.min(...values), Math.max(...values)]
 }
 
+// A wall can lack an end face where its two sides meet a second wall.
+// Reuse the existing boundary only if it covers the entire missing segment.
+export function wallSections(segments: Segment[], eps: number, repair: number) {
+  const section = reconstruct(segments, eps, repair)
+  if (!section.gaps.length) return section
+  const caps: Segment[] = []
+  for (const id of new Set(section.gaps.map((g) => g.id))) {
+    const ends = section.gaps.filter((g) => g.id === id)
+    if (ends.length !== 2) continue
+    const [{ point: a }, { point: b }] = ends
+    const len = distance(a, b)
+    if (len <= eps) continue
+    const axis = delta(b, a)
+    const onLine = (p: XZ) => Math.abs(cross(delta(p, a), axis)) <= eps * len
+    const along = (p: XZ) =>
+      ((p[0] - a[0]) * axis[0] + (p[1] - a[1]) * axis[1]) / len
+    const covers = (ring: Ring) => {
+      const spans = edgesOf(ring)
+        .filter((edge) => onLine(edge.a) && onLine(edge.b))
+        .map((edge) => [along(edge.a), along(edge.b)].sort((x, y) => x - y))
+        .sort((x, y) => x[0] - y[0])
+      let end = 0
+      for (const [left, right] of spans) {
+        if (left > end + eps) break
+        end = Math.max(end, right)
+      }
+      return end >= len - eps
+    }
+    if (section.contours.some((c) => c.id !== id && c.rings.some(covers)))
+      caps.push({ id, a, b })
+  }
+  return caps.length
+    ? reconstruct([...segments, ...caps], eps, repair)
+    : section
+}
+
 // Farroupilha has straight walls. Restrict the virtual strip to the host
 // thickness, since a void solid can extend metres beyond the actual wall.
 export function resolveOpenings(

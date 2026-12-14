@@ -1,24 +1,28 @@
 import { computed, onBeforeUnmount, type Ref } from 'vue'
 import { architecturalEntityExclusions } from '@cza/ifc/core'
 import { createCameraControls } from '@cza/ifc/camera'
+import { createDimensionControls } from '@cza/ifc/dimensions'
+import { createPresentationControls } from '@cza/ifc/presentation'
 import { createPlanControls } from '@cza/ifc/plans'
-import { createSpaceExplorer } from '@cza/ifc/spaces/explorer'
+import { createSpaceExplorer, type SpaceFiles } from '@cza/ifc/spaces/explorer'
 import { createVisibilityControls } from '@cza/ifc/visibility'
 import { createCapture } from '@cza/ifc/capture'
 import { createAreaCalculator } from '@cza/ifc/area'
 import { useIfcViewer, useIfcState } from '@cza/ifc/vue'
 
 /** Configuration workflow adapter. IFC behavior belongs exclusively to @cza/ifc. */
-export function useConfigurationIfc(container: Ref<HTMLDivElement | null>) {
+export function useConfigurationIfc(container: Ref<HTMLDivElement | null>, files?: SpaceFiles) {
   const { viewer, state } = useIfcViewer(container, {
     excludedCategories: architecturalEntityExclusions,
   })
   const camera = createCameraControls(viewer, { architectViews: true })
   const levels = createPlanControls(viewer)
   const spaces = createSpaceExplorer(viewer, levels.setCutHeight)
+  const dimensions = createDimensionControls(viewer)
+  const presentation = createPresentationControls(viewer)
   async function publish(bytes: ArrayBuffer, name: string, ticket: number) {
     if (!(await viewer.load(bytes, name)) || closed || ticket !== generation) return null
-    spaces.attach(bytes, name)
+    spaces.attach(bytes, name, files)
     return bytes
   }
   const visibility = createVisibilityControls(viewer)
@@ -103,6 +107,26 @@ export function useConfigurationIfc(container: Ref<HTMLDivElement | null>) {
     isEditorReady: computed(() => !['initializing', 'loading'].includes(state.value.status)),
     plans: useIfcState(levels.plans),
     spaces,
+    theme: useIfcState(presentation.theme),
+    xray: useIfcState(presentation.xray),
+    setTheme: presentation.setTheme,
+    toggleXray: presentation.toggleXray,
+    overlay: useIfcState(dimensions.overlay),
+    selectedTarget: useIfcState(dimensions.selectedTarget),
+    measuring: useIfcState(dimensions.measuring),
+    snapping: useIfcState(dimensions.snapping),
+    toggleMeasurement: dimensions.toggleMeasurement,
+    clearMeasurement: dimensions.clearMeasurement,
+    setSnapping: dimensions.setSnapping,
+    clearSelection: dimensions.clearSelection,
+    async focusSelection(perpendicular = false) {
+      const selection = dimensions.selectedTarget.value
+      if (!selection) return
+      const target = { target: selection.target, bounds: selection.bounds, label: selection.kind }
+      if (perpendicular && selection.wallNormal)
+        await camera.alignPerpendicular(selection.wallNormal, target)
+      else await camera.focusTarget(target)
+    },
     toggleableElements: useIfcState(visibility.elements),
     setupEditor,
     loadFromFile,
@@ -115,9 +139,20 @@ export function useConfigurationIfc(container: Ref<HTMLDivElement | null>) {
     isRolled: useIfcState(camera.isRolled),
     hasCustomHome: useIfcState(camera.hasCustomHome),
     savedViews: useIfcState(camera.savedViews),
-    selectPlan: levels.selectPlan,
-    resetPlanView: levels.resetPlanView,
-    setElementsVisibility: visibility.setElementsVisibility,
+    async selectPlan(id: string) {
+      dimensions.reset()
+      await levels.selectPlan(id)
+      presentation.setPlan(true)
+    },
+    async resetPlanView() {
+      dimensions.reset()
+      await levels.resetPlanView()
+      presentation.setPlan(false)
+    },
+    async applyHiddenElements(ids: number[], hideRoof: boolean) {
+      dimensions.reset()
+      await visibility.applyHiddenElements(ids, hideRoof)
+    },
     captureView: images.capture,
     calculateModelArea: async (visibleOnly = false) => (await area.calculate(visibleOnly)).value,
   }

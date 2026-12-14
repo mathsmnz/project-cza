@@ -4,6 +4,7 @@ import { targetFromSpaceRegion, type CameraTarget } from '../camera/views'
 import type { SpaceExplorer } from './explorer'
 import type { SpaceRegion } from './contract'
 import type { SpaceMode } from './context'
+import { nameKey } from './archive'
 
 const props = defineProps<{
   explorer: SpaceExplorer
@@ -12,6 +13,8 @@ const props = defineProps<{
   inPlan: boolean
   disabled: boolean
   architect?: boolean
+  canSave?: boolean
+  saving?: boolean
   globalXray?: boolean
   theme?: string
   measuring?: boolean
@@ -20,7 +23,12 @@ const props = defineProps<{
   focus: (target: CameraTarget) => Promise<void>
   back: () => Promise<void>
 }>()
+const emit = defineEmits<{ save: [] }>()
 const { explorer } = props
+const metadata = shallowRef(explorer.metadata.value)
+const stopMetadata = explorer.metadata.subscribe((next) => {
+  metadata.value = next
+})
 const available = ref(explorer.available.value)
 const result = shallowRef(explorer.state.value)
 const expanded = ref(false)
@@ -29,9 +37,11 @@ const failed = ref(false)
 const chosen = ref('')
 const mode = ref<SpaceMode>()
 const remembered = ref('')
+const initialIndex = ref(0)
 const plan = computed(
   () =>
     props.plans.find((p) => p.id === (props.levelId || remembered.value)) ??
+    props.plans[initialIndex.value] ??
     props.plans[0],
 )
 const rooms = computed(() => result.value.regions)
@@ -66,10 +76,17 @@ const neighbors = computed(() =>
         : undefined,
   })),
 )
-const name = (r: SpaceRegion) => r.name || r.id
+const editableName = (r: SpaceRegion) =>
+  metadata.value.names[nameKey(r)] ?? r.suggestion?.name ?? ''
+const name = (r: SpaceRegion) => editableName(r).trim() || r.name || r.id
 const history: { planId: string; selected: string; context?: SpaceMode }[] = []
 const stopState = explorer.state.subscribe((value) => {
+  const sameFloor =
+    value.storeyId &&
+    result.value.storeyId === value.storeyId &&
+    value.model === result.value.model
   result.value = value
+  if (sameFloor && value.regions.some((r) => r.id === chosen.value)) return
   mode.value = undefined
   chosen.value = value.regions[0]?.id ?? ''
   failed.value = false
@@ -77,7 +94,25 @@ const stopState = explorer.state.subscribe((value) => {
 })
 const stopAvailable = explorer.available.subscribe((value) => {
   available.value = value
-  if (!value) remembered.value = ''
+  if (!value) {
+    remembered.value = ''
+    initialIndex.value = 0
+  }
+})
+// A cut reference or foundation can be listed before the first occupied floor.
+// Only advance on a confirmed empty result and never override an explicit plan.
+watch(result, (value) => {
+  if (
+    expanded.value &&
+    available.value &&
+    !props.inPlan &&
+    !props.levelId &&
+    !remembered.value &&
+    value.status === 'empty' &&
+    !value.warnings.length &&
+    initialIndex.value + 1 < props.plans.length
+  )
+    initialIndex.value++
 })
 watch(
   () => props.levelId,
@@ -98,9 +133,6 @@ function refresh() {
   else explorer.close()
 }
 watch([expanded, available, () => plan.value?.id], refresh)
-watch([room, () => props.inPlan, () => props.disabled], () => {
-  explorer.mark(props.inPlan && !props.disabled ? room.value?.id : undefined)
-})
 watch(
   [
     mode,
@@ -122,7 +154,19 @@ watch(
     explorer.context(room.value?.id, props.disabled ? undefined : mode.value)
   },
 )
+const highlightMode = computed(() => {
+  if (!expanded.value || props.disabled || !room.value?.footprints.length)
+    return
+  if (props.inPlan) return 'plan'
+  if (!props.measuring && (props.globalXray || mode.value === 'xray'))
+    return 'xray'
+})
+watch([room, highlightMode], ([selected, highlight]) => {
+  if (highlight === 'xray') explorer.mark(selected?.id, true)
+  else explorer.mark(highlight === 'plan' ? selected?.id : undefined)
+})
 onBeforeUnmount(() => {
+  stopMetadata()
   stopAvailable()
   stopState()
   explorer.close()
@@ -154,7 +198,12 @@ async function navigate(
     } else if (destination) {
       if (previous.planId) await props.changePlan('')
       if (result.value !== original) return
-      await props.focus(targetFromSpaceRegion(destination, action))
+      await props.focus(
+        targetFromSpaceRegion(
+          { ...destination, name: name(destination) },
+          action,
+        ),
+      )
       if (result.value !== original) return
       history.push(previous)
       if (history.length > 16) history.shift()
@@ -177,12 +226,12 @@ function follow(destination: SpaceRegion) {
   <section v-if="available && plan" class="spaces">
     <button
       type="button"
-      class="expand"
+      class="expand cza-button cza-viewer-disclosure"
       :aria-expanded="expanded"
       :disabled="disabled || moving"
       @click="expanded = !expanded"
     >
-      Ambientes <span aria-hidden="true">{{ expanded ? '−' : '+' }}</span>
+      Ambientes
     </button>
     <fieldset v-if="expanded" :disabled="disabled || moving">
       <legend>{{ plan.name }}</legend>
@@ -190,6 +239,9 @@ function follow(destination: SpaceRegion) {
         <p v-if="result.status === 'loading'">Identificando ambientes…</p>
         <p v-else-if="result.status === 'empty'">
           Nenhum ambiente identificado neste nível.
+          <template v-if="plans.length > 1"
+            >Escolha outro nível para consultar os ambientes.</template
+          >
         </p>
         <p v-else-if="result.status === 'partial'">Identificação parcial</p>
         <template v-else-if="result.status === 'error'">
@@ -197,13 +249,16 @@ function follow(destination: SpaceRegion) {
             Não foi possível identificar os ambientes. A navegação 3D continua
             disponível.
           </p>
-          <button type="button" @click="refresh">Tentar novamente</button>
+          <button class="cza-button" type="button" @click="refresh">
+            Tentar novamente
+          </button>
         </template>
         <p v-for="warning in result.warnings" :key="warning">{{ warning }}</p>
         <p v-if="failed">Não foi possível alterar a vista.</p>
       </div>
       <svg
         v-if="shapeBox"
+        class="floor-map"
         :viewBox="shapeBox"
         aria-label="Planta dos ambientes"
       >
@@ -241,7 +296,8 @@ function follow(destination: SpaceRegion) {
         type="button"
         v-for="r in rooms"
         :key="r.id"
-        class="room"
+        class="cza-button room"
+        :class="{ 'cza-button--primary': chosen === r.id }"
         :aria-pressed="chosen === r.id"
         @click="chosen = r.id"
       >
@@ -252,6 +308,105 @@ function follow(destination: SpaceRegion) {
         >
       </button>
       <template v-if="room">
+        <div v-if="architect" class="edit-name">
+          <label class="cza-field">
+            Nome do ambiente
+            <input
+              :key="nameKey(room)"
+              class="cza-control"
+              maxlength="80"
+              :placeholder="room.name || room.id"
+              :value="editableName(room)"
+              @input="
+                explorer.rename(
+                  room.id,
+                  ($event.target as HTMLInputElement).value,
+                )
+              "
+              @keydown.enter.prevent
+            />
+          </label>
+          <p
+            v-if="
+              !(nameKey(room) in metadata.names) &&
+              (room.suggestion || (room.source === 'ifc' && room.name))
+            "
+            class="cza-help"
+          >
+            <template
+              v-if="
+                room.suggestion?.source === 'objects' && room.suggestion.matches
+              "
+              >Nome sugerido pelos objetos do IFC e por
+              {{ room.suggestion.matches }}
+              {{
+                room.suggestion.matches === 1
+                  ? 'modelo semelhante'
+                  : 'modelos semelhantes'
+              }}
+              do projeto.</template
+            >
+            <template v-else-if="room.suggestion?.source === 'objects'"
+              >Nome sugerido pelos objetos do IFC.</template
+            >
+            <template v-else-if="room.suggestion?.source === 'similar'">
+              Nome sugerido por {{ room.suggestion.matches }}
+              {{
+                room.suggestion.matches === 1
+                  ? 'modelo semelhante'
+                  : 'modelos semelhantes'
+              }}
+              do projeto.
+            </template>
+            <template v-else-if="room.source === 'ifc' && room.name"
+              >Nome declarado no IfcSpace.</template
+            >
+          </p>
+          <button
+            v-if="room.suggestion && !(nameKey(room) in metadata.names)"
+            class="cza-button"
+            type="button"
+            @click="explorer.rename(room.id, room.suggestion.name)"
+          >
+            Confirmar sugestão
+          </button>
+          <p v-if="room.heightM || room.volumeM3">
+            <span v-if="room.heightM"
+              >Altura ≈ {{ number.format(room.heightM) }} m</span
+            >
+            <span v-if="room.volumeM3"
+              >{{ room.heightM ? ' · ' : '' }}Volume ≈
+              {{ number.format(room.volumeM3) }} m³</span
+            >
+          </p>
+          <button
+            class="cza-button"
+            type="button"
+            :disabled="!canSave || (metadata.stored && !metadata.dirty)"
+            @click="emit('save')"
+          >
+            {{ saving ? 'Salvando ambientes…' : 'Salvar ambientes' }}
+          </button>
+          <p role="status" class="cza-help">
+            <template v-if="saving"
+              >Calculando e salvando todos os níveis.</template
+            >
+            <template v-else-if="!canSave"
+              >Use Salvar IFC para gravar o modelo e os ambientes.</template
+            >
+            <template v-else-if="metadata.dirty"
+              >Nomes ainda não salvos. Salve para atualizar todos os
+              níveis.</template
+            >
+            <template v-else-if="metadata.stored"
+              >Ambientes salvos no projeto.</template
+            >
+            <template v-else
+              >Salva os nomes e as medidas de todos os níveis para o
+              consumidor.</template
+            >
+          </p>
+        </div>
         <p v-if="architect">
           {{
             room.source === 'ifc'
@@ -263,7 +418,9 @@ function follow(destination: SpaceRegion) {
           · {{ room.id }}
         </p>
         <details v-if="architect">
-          <summary>Referências IFC</summary>
+          <summary class="cza-button cza-viewer-disclosure">
+            Referências IFC
+          </summary>
           <p>Paredes · {{ room.elements.walls.join(', ') || '—' }}</p>
           <p>Portas · {{ room.elements.doors.join(', ') || '—' }}</p>
           <p>Janelas · {{ room.elements.windows.join(', ') || '—' }}</p>
@@ -272,6 +429,7 @@ function follow(destination: SpaceRegion) {
         <div class="actions">
           <button
             v-if="room.footprints.length"
+            class="cza-button"
             type="button"
             @click="navigate('plan')"
           >
@@ -279,6 +437,7 @@ function follow(destination: SpaceRegion) {
           </button>
           <button
             v-if="room.footprints.length"
+            class="cza-button"
             type="button"
             @click="navigate('overview')"
           >
@@ -287,13 +446,14 @@ function follow(destination: SpaceRegion) {
           <button
             v-if="view"
             type="button"
-            class="enter"
+            class="enter cza-button cza-button--primary"
             @click="navigate('interior')"
           >
             Entrar
           </button>
           <button
             v-if="canGoBack && !inPlan"
+            class="cza-button"
             type="button"
             @click="navigate('back')"
           >
@@ -306,6 +466,8 @@ function follow(destination: SpaceRegion) {
         >
           <button
             type="button"
+            class="cza-button"
+            :class="{ 'cza-button--primary': mode === 'isolate' }"
             :aria-pressed="mode === 'isolate'"
             @click="mode = mode === 'isolate' ? undefined : 'isolate'"
           >
@@ -313,6 +475,8 @@ function follow(destination: SpaceRegion) {
           </button>
           <button
             type="button"
+            class="cza-button"
+            :class="{ 'cza-button--primary': mode === 'xray' }"
             :aria-pressed="mode === 'xray'"
             @click="mode = mode === 'xray' ? undefined : 'xray'"
           >
@@ -324,6 +488,7 @@ function follow(destination: SpaceRegion) {
           <template v-for="link in neighbors" :key="link.doorId">
             <button
               v-if="link.destination"
+              class="cza-button"
               type="button"
               @click="follow(link.destination)"
             >
@@ -343,39 +508,27 @@ function follow(destination: SpaceRegion) {
 
 <style scoped>
 .spaces {
-  color: #182f39;
-  font-size: 0.875rem;
+  font-size: var(--cza-text-body, 0.875rem);
   overflow-wrap: anywhere;
 }
-button {
-  padding: 0.5rem 0.65rem;
-  border: 1px solid #bacbd1;
-  background: white;
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-  min-height: 2.5rem;
-}
-button:hover:not(:disabled),
-button[aria-pressed='true'] {
-  background: #e2f5f1;
-  border-color: #087663;
-}
-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.expand,
 .room {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 0.35rem;
+  text-align: left;
   width: 100%;
 }
-.expand {
-  font-weight: 650;
+.edit-name {
+  display: grid;
+  gap: var(--cza-space-2, 0.5rem);
+  padding-block: var(--cza-space-2, 0.5rem);
+  min-width: 0;
+}
+.edit-name input {
+  min-width: 0;
+  box-sizing: border-box;
+  width: 100%;
+}
+fieldset button {
+  padding-inline: var(--cza-space-2, 0.5rem);
 }
 .room span {
   white-space: nowrap;
@@ -398,15 +551,12 @@ p {
   margin: 0.18rem 0;
   line-height: 1.45;
 }
-summary {
-  cursor: pointer;
-}
-svg {
+.floor-map {
   width: 100%;
   height: 10rem;
   margin-bottom: 0.3rem;
 }
-path {
+.floor-map path {
   cursor: pointer;
   fill: #bfd3db;
   stroke: white;
@@ -434,13 +584,5 @@ circle {
 .actions button {
   flex: auto;
   text-align: center;
-}
-.enter {
-  background: #076654;
-  border-color: #076654;
-  color: white;
-}
-.enter:hover:not(:disabled) {
-  color: #064b3f;
 }
 </style>

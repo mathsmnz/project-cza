@@ -1,3 +1,20 @@
+import spacesBASE from "./assets/farroupilha/spaces/BASE.json?url";
+import spacesAF from "./assets/farroupilha/spaces/AF.json?url";
+import spacesAFCC01 from "./assets/farroupilha/spaces/AFCC01.json?url";
+import spacesAFCC02 from "./assets/farroupilha/spaces/AFCC02.json?url";
+import spacesAFG from "./assets/farroupilha/spaces/AFG.json?url";
+import spacesAFI01 from "./assets/farroupilha/spaces/AFI01.json?url";
+import spacesAFIC01 from "./assets/farroupilha/spaces/AFIC01.json?url";
+import spacesAFIC02 from "./assets/farroupilha/spaces/AFIC02.json?url";
+import spacesAFPI from "./assets/farroupilha/spaces/AFPI.json?url";
+import spacesALC01 from "./assets/farroupilha/spaces/ALC01.json?url";
+import spacesALI01 from "./assets/farroupilha/spaces/ALI01.json?url";
+import spacesALI02 from "./assets/farroupilha/spaces/ALI02.json?url";
+import spacesALP01 from "./assets/farroupilha/spaces/ALP01.json?url";
+import spacesALP02 from "./assets/farroupilha/spaces/ALP02.json?url";
+import spacesALR01 from "./assets/farroupilha/spaces/ALR01.json?url";
+import spacesALR02 from "./assets/farroupilha/spaces/ALR02.json?url";
+import spacesAP from "./assets/farroupilha/spaces/AP.json?url";
 import asset0 from "./assets/farroupilha/base.png?url";
 import asset1 from "./assets/farroupilha/8cbe831d4b3b38b281ed5a57c5e1b3b98dfbcb74f16308a52db47b51f20f9375.png?url";
 import asset2 from "./assets/farroupilha/d8c656f11568fff93e4896f3f298bf4baf5eb37ffe3b13da236ebc94d1f84c52.png?url";
@@ -34,6 +51,23 @@ import asset32 from "./assets/farroupilha/7be969fb4361662f00205d5b45211ad348b668
 import asset33 from "./assets/farroupilha/9b31d4edf386cb24248c71da624c02f71e3565d3a3c4e565f921fb851d5b58bc.ifc?url";
 
 export const bundledAssets: Record<string, string> = {
+  "spaces/BASE.json": spacesBASE,
+  "spaces/AF.json": spacesAF,
+  "spaces/AFCC01.json": spacesAFCC01,
+  "spaces/AFCC02.json": spacesAFCC02,
+  "spaces/AFG.json": spacesAFG,
+  "spaces/AFI01.json": spacesAFI01,
+  "spaces/AFIC01.json": spacesAFIC01,
+  "spaces/AFIC02.json": spacesAFIC02,
+  "spaces/AFPI.json": spacesAFPI,
+  "spaces/ALC01.json": spacesALC01,
+  "spaces/ALI01.json": spacesALI01,
+  "spaces/ALI02.json": spacesALI02,
+  "spaces/ALP01.json": spacesALP01,
+  "spaces/ALP02.json": spacesALP02,
+  "spaces/ALR01.json": spacesALR01,
+  "spaces/ALR02.json": spacesALR02,
+  "spaces/AP.json": spacesAP,
   "base.png": asset0,
   "8cbe831d4b3b38b281ed5a57c5e1b3b98dfbcb74f16308a52db47b51f20f9375.png":
     asset1,

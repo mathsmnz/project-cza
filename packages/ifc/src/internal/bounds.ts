@@ -56,16 +56,11 @@ export function setupBoundingBox(
       fragmentBox.add(modelToFit)
     }
 
-    // Obter o mesh da caixa delimitadora
-    const bboxMesh = fragmentBox.getMesh()
-
-    // Garantir que a bounding box seja computada corretamente
-    bboxMesh.geometry.computeBoundingBox()
-    const boundingBox = bboxMesh.geometry.boundingBox
-
-    if (!boundingBox) {
-      return
-    }
+    // The helper mesh stores its centre in mesh.position. Its geometry alone
+    // loses that translation, shifting plans and camera targets to the origin.
+    const boundingBox = fragmentBox.get()
+    fragmentBox.reset()
+    if (boundingBox.isEmpty()) return
 
     // Calcular o centro e o tamanho da caixa delimitadora
     const center = new THREE.Vector3()
@@ -82,7 +77,7 @@ export function setupBoundingBox(
     const maxDim = Math.max(size.x, size.y, size.z)
     let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2))
 
-    cameraZ *= 1.1 // Fator de segurança
+    cameraZ = center.z + cameraZ * 1.1
 
     // Definir a posição da câmera e direcioná-la ao centro do modelo
     world.camera.three.position.set(center.x, center.y, cameraZ)
@@ -103,7 +98,5 @@ export function setupBoundingBox(
         )
       }
     }
-
-    fragmentBox.reset() // Limpar o BoundingBoxer após o uso
   }
 }

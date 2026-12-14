@@ -10,8 +10,21 @@ export async function appConfig(require) {
       new URL('../../../../apps/' + name + '/src/', import.meta.url),
     ).replaceAll('\\', '/')
   const fixtures = {
-    '@/api/axios':
-      'export const fetchProtectedFileUrl=async()=>"/base.ifc"; export async function uploadProjectFile(file){if(file.type!=="image/png") throw Error("Arquivo inesperado")}',
+    '@/api/axios': `
+      const saved = new Map()
+      export const listSpaceArchives=async()=>[]
+      export const fetchProtectedFileUrl=async()=>"/base.ifc"
+      export async function downloadProjectFile(project, name) {
+        const file = saved.get(project + '/' + name)
+        if (!file) throw {response:{status:404}}
+        return file
+      }
+      export async function uploadProjectFile(file, project) {
+        if (file.type === 'application/json') {
+          saved.set(project + '/' + file.name, file)
+          window.testArchive = JSON.parse(await file.text())
+        } else if (file.type !== 'image/png') throw Error("Arquivo inesperado")
+      }`,
     '@/stores/data.js':
       'export const useDataStore=()=>({getSelectionId:"base"})',
     '@/stores/projects.ts': 'export const useProjectsStore=()=>({})',

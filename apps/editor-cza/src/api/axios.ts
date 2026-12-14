@@ -17,6 +17,7 @@ import {
 import {
   uploadProjectFile as uploadProjectFileRequest,
   downloadProjectFile as downloadProjectFileRequest,
+  listSpaceArchives as listSpaceArchivesRequest,
   fetchProtectedFileUrl as fetchProtectedFileUrlRequest,
 } from '@cza/api/files'
 import {
@@ -46,6 +47,7 @@ export const setProjectSelections = setProjectSelectionsRequest.bind(null, api)
 export const fetchProjectSelections = fetchProjectSelectionsRequest.bind(null, api)
 export const uploadProjectFile = uploadProjectFileRequest.bind(null, api)
 export const downloadProjectFile = downloadProjectFileRequest.bind(null, api)
+export const listSpaceArchives = listSpaceArchivesRequest.bind(null, api)
 export const fetchProtectedFileUrl = fetchProtectedFileUrlRequest.bind(null, api)
 export const fetchAllTagsForProject = fetchAllTagsForProjectRequest.bind(null, api)
 export const createTag = createTagRequest.bind(null, api)

@@ -39,6 +39,10 @@ source was byte-identical to AFCC01.
 All selection IFC flags are true and the project points to `base.ifc`.
 Models are fetched only when requested, then cached in the page's memory.
 
+The demo also includes 17 versioned JSON files with 86 named spaces. Each file
+is requested by project, model name and IFC hash when the spaces panel opens.
+See [Farroupilha review and regeneration](../../docs/ifc/CACHE_AMBIENTES.md#farroupilha).
+
 The dashboard includes synthetic data: six users, five invitations, five password
 recovery requests, and twelve telemetry sessions spanning all three journey
 statuses. Emails use `example.com`; no emails are sent. Pending recovery expiry

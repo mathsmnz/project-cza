@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
-import { MeshStandardMaterial, Vector3 } from 'three'
+import { Box3, MeshStandardMaterial, Scene, Vector3 } from 'three'
 import { showRoomContext } from '../src/spaces/context'
-import { floorHighlight } from '../src/spaces/highlight'
+import { floorHighlight, roomHighlight } from '../src/spaces/highlight'
 import { concave } from '../src/spaces/examples'
 import type { Context } from '../src/internal/context'
 
@@ -44,6 +44,31 @@ it('restores shared materials and shadows without undoing an intervening style c
   } finally {
     vi.unstubAllGlobals()
   }
+})
+it('shows an x-ray selection through the model and releases every layer', () => {
+  const scene = new Scene()
+  const room = { ...concave.regions[0], floorY: 3, heightM: 2.7 }
+  const { floor, dispose } = roomHighlight(room, true)
+  scene.add(floor)
+  const bounds = new Box3().setFromObject(floor)
+  expect(bounds.min.y).toBeCloseTo(3.012)
+  expect(bounds.max.y).toBeCloseTo(5.68)
+  expect(floor.children).toHaveLength(2)
+  const released = vi.fn()
+  floor.traverse((object) => {
+    const layer = object as typeof floor
+    expect(layer.material.depthTest).toBe(false)
+    expect(layer.material.depthWrite).toBe(false)
+    layer.geometry.addEventListener('dispose', released)
+    layer.material.addEventListener('dispose', released)
+  })
+  dispose()
+  expect(scene.children).toHaveLength(0)
+  expect(released).toHaveBeenCalledTimes(6)
+  const plan = roomHighlight(room, false)
+  expect(plan.floor.children).toHaveLength(0)
+  expect(plan.floor.material.depthTest).toBe(true)
+  plan.dispose()
 })
 it('preserves holes, XZ scale and floor offset in a plan highlight', () => {
   const mark = floorHighlight(

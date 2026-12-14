@@ -4,6 +4,7 @@ import {
   contains,
   difference,
   reconstruct,
+  wallSections,
   regions,
   resolveOpenings,
   type Polygon,
@@ -178,7 +179,7 @@ export function analyzeFloor(input: FloorInput): SpaceResult {
       level.y + height,
       epsilon,
     )
-  const walls = reconstruct(cut(['wall', 'column']), epsilon, repair)
+  const walls = wallSections(cut(['wall', 'column']), epsilon, repair)
   const voids = reconstruct(cut(['opening']), epsilon, 0)
   const mapping = resolveOpenings(
     input.openings,

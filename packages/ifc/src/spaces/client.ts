@@ -2,6 +2,7 @@ import { signal, type Readable } from '../internal/signal'
 import { spaceVersion, type SpaceResult } from './contract'
 import type { IfcViewer } from '../core'
 import { contextOf } from '../internal/context'
+import type { Reference } from './references'
 
 export interface SpaceRequest {
   model: string
@@ -9,6 +10,7 @@ export interface SpaceRequest {
   storeyId: string
   bytes: ArrayBuffer
   coordination: number[]
+  references?: Reference[]
   floorY?: number
   height?: number
   epsilon?: number
@@ -34,6 +36,47 @@ const idle = (): SpaceState => ({
 })
 const workerFactory = () =>
   new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+
+// Publishing parses the IFC once for all remaining floors. Keep the interactive
+// worker independent so the selected room and navigation state don't change.
+export async function analyzeStoreys(
+  request: Pick<SpaceRequest, 'model' | 'bytes' | 'coordination' | 'references'>,
+  storeyIds: string[],
+  signal: AbortSignal,
+) {
+  if (!storeyIds.length) return []
+  signal.throwIfAborted()
+  const worker = workerFactory()
+  let abort: () => void = () => {}
+  try {
+    return await new Promise<SpaceResult[]>((resolve, reject) => {
+      abort = () => reject(signal.reason)
+      signal.addEventListener('abort', abort, { once: true })
+      worker.onerror = worker.onmessageerror = () =>
+        reject(Error('Falha no Worker IFC'))
+      worker.onmessage = ({ data }) => {
+        const results: SpaceResult[] = data.results
+        if (
+          !Array.isArray(results) ||
+          results.length !== storeyIds.length ||
+          results.some(
+            (r, i) =>
+              r.model !== request.model ||
+              r.version !== spaceVersion ||
+              r.storeyId !== storeyIds[i],
+          )
+        )
+          return reject(Error(data.error || 'Resposta de análise incompatível'))
+        resolve(results)
+      }
+      const bytes = request.bytes.slice(0)
+      worker.postMessage({ ...request, bytes, storeyIds }, [bytes])
+    })
+  } finally {
+    signal.removeEventListener('abort', abort)
+    worker.terminate()
+  }
+}
 
 export function createSpaceAnalysis(
   viewer?: IfcViewer,

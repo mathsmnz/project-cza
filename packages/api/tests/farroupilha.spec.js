@@ -7,9 +7,22 @@ import measurements from "../src/demo/area-measurements.json";
 import { createHash } from "node:crypto";
 import { createDemoAdapter } from "../src/demo/adapter";
 import { bundledAssets } from "../src/demo/assets";
-import { downloadProjectFile, uploadProjectFile } from "../src/files";
+import { downloadProjectFile, uploadProjectFile, listSpaceArchives } from "../src/files";
 
 afterEach(() => vi.unstubAllGlobals());
+
+it("lists only caches for active IFC versions in the selected project", async () => {
+  const api = axios.create({ adapter: createDemoAdapter() });
+  const before = await listSpaceArchives(api, "demo-house");
+  expect(before).toHaveLength(17);
+  await uploadProjectFile(api, new File(["changed"], "base.ifc"), "demo-house");
+  expect(await listSpaceArchives(api, "demo-house")).toEqual(
+    before.filter((key) => !key.startsWith("base.")),
+  );
+  await expect(listSpaceArchives(api, "other")).rejects.toMatchObject({
+    response: { status: 404 },
+  });
+});
 
 it('resolves every seeded tag and preserves hard constraints independently', async () => {
   const api = axios.create({ adapter: createDemoAdapter() });
@@ -34,7 +47,7 @@ it('resolves every seeded tag and preserves hard constraints independently', asy
 it("populates dashboard lists and keeps seeded recovery actions usable", async () => {
   const api = axios.create({ adapter: createDemoAdapter() });
   const stats = (await api.get("/api/stats/v1/platform")).data;
-  expect(stats).toMatchObject({ userCount: 6, projectCount: 1, fileCount: 34 });
+  expect(stats).toMatchObject({ userCount: 6, projectCount: 1, fileCount: 51 });
   expect(stats.spaceOnDisk).toBe(
     seed.files.reduce((sum, file) => sum + file.size, 0),
   );
@@ -76,7 +89,7 @@ it("preserves all Farroupilha configurations and serves the exact supplied image
     if (!entry) throw new Error(`Unexpected network request: ${url}`);
     const bytes = await readFile(
       new URL(
-        `../src/demo/assets/farroupilha/${entry.fileName}`,
+        `../src/demo/assets/farroupilha/${entry.asset}`,
         import.meta.url,
       ),
     );
@@ -84,6 +97,20 @@ it("preserves all Farroupilha configurations and serves the exact supplied image
       expect([...bytes.subarray(0, 8)]).toEqual([
         137, 80, 78, 71, 13, 10, 26, 10,
       ]);
+    } else if (entry.type === "application/json") {
+      const archive = JSON.parse(bytes);
+      const rooms = archive.floors.flatMap((floor) => floor.regions);
+      expect(rooms.length).toBeGreaterThanOrEqual(4);
+      expect(Object.keys(archive.names)).toHaveLength(rooms.length);
+      for (const room of rooms) {
+        const key = JSON.stringify([room.storeyId, room.id]);
+        expect(archive.names[key]).toMatch(/^(Sala|Quarto|Banheiro|Garagem|Cômodo)/);
+      }
+      const selection = seed.schemas[0].selections.find(s => `${s.id}.ifc` === archive.model);
+      const code = selection ? selection.label.split(" ")[0] : "BASE";
+      expect(entry.asset).toBe(`spaces/${code}.json`);
+      expect(archive.hash).toBe(measurements.models.find(m => m.code === code).sha256);
+      expect(entry.fileName).toBe(`${selection?.id ?? "base"}.spaces-v1-${archive.hash}.json`);
     } else {
       expect(bytes.subarray(0, 13).toString()).toBe("ISO-10303-21;");
       const selection = seed.schemas[0].selections.find(s => `${s.id}.ifc` === entry.fileName);
@@ -102,7 +129,7 @@ it("preserves all Farroupilha configurations and serves the exact supplied image
     expect(blob.type).toBe(file.type);
     expect(blob.size).toBe(file.size);
   }
-  expect(seed.files).toHaveLength((options.selections.length + 1) * 2);
+  expect(seed.files).toHaveLength((options.selections.length + 1) * 3);
   expect(measurements.models.find(m => m.code === 'AFCC01').sha256)
     .not.toBe(measurements.models.find(m => m.code === 'AFCC02').sha256);
   expect(fetchAsset).toHaveBeenCalledTimes(seed.files.length);

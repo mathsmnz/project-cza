@@ -121,13 +121,16 @@
     />
     <IfcEditor
       v-if="showViewer"
+      :key="JSON.stringify([currentProject?.id, currentFile])"
       :mode="viewerMode"
       :project-id="currentProject?.id ?? null"
       :ifc-file="currentFile"
-      :has-file="hasFile"
+      :has-file="currentFile === 'base.ifc' ? baseFileAvailable !== false : viewerSelection?.hasIfc !== false"
+      :current-area="currentFile === 'base.ifc' ? baseModelArea : viewerSelection?.area"
       :display-name="viewerDisplayName"
       @close="handleViewerClose"
       @area-calculated="handleAreaCalculated"
+      @ifc-saved="handleIfcSaved"
     />
     <TagsManager
       v-if="showTagsManager"
@@ -139,7 +142,7 @@
 </template>
 
 <script lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import GroupEditor from '@/components/editor/modals/GroupEditor.vue'
 import ComboEditor from '@/components/editor/modals/ComboEditor.vue'
 import SelectionEditor from '@/components/editor/modals/SelectionEditor.vue'
@@ -192,8 +195,8 @@ export default {
       duration: 3000, // Default duration
     })
 
-    const baseFile = ref<ArrayBuffer | null>(null)
-    const hasFile = ref<boolean>(false)
+    const baseFileAvailable = ref<boolean | null>(null)
+    const hasFile = computed(() => baseFileAvailable.value === true)
 
     const projectStore = useProjectsStore()
     const { currentProject, currentProjectCustomization, isModified } = storeToRefs(projectStore)
@@ -202,6 +205,16 @@ export default {
 
     const currentFile = ref<string | null>(null)
     const showViewer = ref(false)
+    const viewerSelection = computed(() => selections.value.find(s => s.id === currentFile.value))
+    const baseModelArea = ref<number | null>(null)
+    watch(
+      [() => currentProject.value?.id, () => currentProject.value?.baseArea],
+      ([id, area], previous) => {
+        if (previous && id !== previous[0]) showViewer.value = false
+        baseModelArea.value = area ?? null
+      },
+      { immediate: true },
+    )
     const viewerDisplayName = ref<string>('')
 
     const viewerMode = ref<string>('base-card')
@@ -227,34 +240,26 @@ export default {
       }
     }
 
-    watch(currentProject, async () => {
-      await checkBaseFile()
-    })
-
-    onMounted(async () => {
-      await checkBaseFile()
-      if (currentProject.value?.baseArea != null) {
-        baseModelArea.value = currentProject.value.baseArea
+    // Only a confirmed missing file should open an empty viewer. If the
+    // preliminary lookup failed, the modal can retry the actual download.
+    watch(() => currentProject.value?.id, async (id, _, onCleanup) => {
+      baseFileAvailable.value = null
+      if (!id) return
+      let current = true
+      onCleanup(() => { current = false })
+      try {
+        const file = await downloadProjectFile(id, 'base.ifc')
+        if (current && baseFileAvailable.value == null) baseFileAvailable.value = !!file
+      } catch (error) {
+        if (current && baseFileAvailable.value == null &&
+            (error as { response?: { status?: number } }).response?.status === 404)
+          baseFileAvailable.value = false
       }
-    })
+    }, { immediate: true })
 
-    const checkBaseFile = async () => {
-      if (currentProject.value) {
-        try {
-          const fileResult = await downloadProjectFile(currentProject.value?.id, 'base.ifc')
-
-          if (fileResult) {
-            console.log(fileResult)
-
-            baseFile.value = await fileResult.arrayBuffer()
-            hasFile.value = true
-          } else {
-            hasFile.value = false
-          }
-        } catch (e) {
-          console.log('No base file found')
-        }
-      }
+    const handleIfcSaved = () => {
+      if (currentFile.value === 'base.ifc') baseFileAvailable.value = true
+      else if (viewerSelection.value) viewerSelection.value.hasIfc = true
     }
 
     const setBaseFile = async () => {
@@ -431,17 +436,12 @@ export default {
     }
 
     const handleAreaCalculated = (area: number) => {
-      console.log(`Received calculated area: ${area} for file: ${currentFile.value}`)
+      if (!Number.isFinite(area) || area <= 0) return
       if (currentFile.value === 'base.ifc') {
         baseModelArea.value = area
-        showToast(`Área extraída: ${area}m² atribuída à Casa Base.`, 'success')
-      } else if (currentFile.value) {
-        // currentFile.value is the selection ID (e.g. '0', '1', unique hash)
-        const index = selections.value.findIndex((s) => s.id === currentFile.value)
-        if (index !== -1 && selections.value[index]) {
-          selections.value[index].area = area
-          showToast(`Área extraída: ${area}m² atribuída à planta.`, 'success')
-        }
+      } else if (viewerSelection.value) {
+        viewerSelection.value.area = area
+        projectStore.markModified(true)
       }
     }
 
@@ -600,7 +600,6 @@ export default {
     }
 
     const showBaseModelEditor = ref(false)
-    const baseModelArea = ref<number | null>(null)
     const baseModelBusy = ref(false)
     const baseModelError = ref('')
 
@@ -628,6 +627,7 @@ export default {
         currentProject.value.baseCost = updatedProject.baseCost
         currentProject.value.baseValue = updatedProject.baseValue
         currentProject.value.baseArea = updatedProject.baseArea
+        baseModelArea.value = updatedProject.baseArea ?? null
         currentProject.value.baseResidents = updatedProject.baseResidents
         currentProject.value.baseIfcFileId = updatedProject.baseIfcFileId
         showToast('Casa base configurada com sucesso.', 'success')
@@ -822,9 +822,12 @@ export default {
       isPublishing,
       saveSelection,
       currentFile,
+      viewerSelection,
       showViewer,
       handleViewerClose,
       hasFile,
+      baseFileAvailable,
+      handleIfcSaved,
       deleteSelection,
       renameFile,
       toastState,

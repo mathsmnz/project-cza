@@ -6,6 +6,7 @@ export type ToggleableIfcEntity = 'IFCROOF' | 'IFCSLAB'
 export interface ToggleableIfcElement {
   id: number
   entity: ToggleableIfcEntity
+  isRoof: boolean
   name: string
 }
 export function createVisibilityControls(viewer: IfcViewer) {
@@ -49,7 +50,8 @@ export function createVisibilityControls(viewer: IfcViewer) {
         const rawGlobalId = properties?.GlobalId?.value ?? properties?.GlobalId
         const name = String(rawName || rawGlobalId || `${entity} #${id}`)
 
-        elements.push({ id, entity, name })
+        const isRoof = entity === 'IFCROOF' || properties?.PredefinedType?.value === 'ROOF'
+        elements.push({ id, entity, name, isRoof })
       }
     }
 
@@ -65,6 +67,19 @@ export function createVisibilityControls(viewer: IfcViewer) {
   })
   return {
     elements: toggleableElements as Readable<ToggleableIfcElement[]>,
+    applyHiddenElements: (manual: readonly number[], hideRoof: boolean) =>
+      ctx.run(async () => {
+        ctx.assertReady()
+        const hidden = new Set(manual)
+        const show: number[] = []
+        const hide: number[] = []
+        for (const item of toggleableElements.value) {
+          if (hidden.has(item.id) || (hideRoof && item.isRoof)) hide.push(item.id)
+          else show.push(item.id)
+        }
+        if (show.length) setElementsVisibility(show, true)
+        if (hide.length) setElementsVisibility(hide, false)
+      }),
     setElementsVisibility: (ids: number[], visible: boolean) =>
       ctx.run(async () => {
         ctx.assertReady()

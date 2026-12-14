@@ -1866,6 +1866,125 @@
       "asset": "9b31d4edf386cb24248c71da624c02f71e3565d3a3c4e565f921fb851d5b58bc.ifc",
       "size": 9346964,
       "type": "application/x-step"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "base.spaces-v1-0bf1c8da9baed2d58b55d042da9a40ca0e4c086262870c502434912179335a82.json",
+      "asset": "spaces/BASE.json",
+      "size": 7494,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "8cbe831d4b3b38b281ed5a57c5e1b3b98dfbcb74f16308a52db47b51f20f9375.spaces-v1-fdd72af1927fb96866ecf117bfa58fabf0475a4946a61cbed0d9d4047c0d0b82.json",
+      "asset": "spaces/ALC01.json",
+      "size": 10223,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "d8c656f11568fff93e4896f3f298bf4baf5eb37ffe3b13da236ebc94d1f84c52.spaces-v1-30e8146e654627b22734757a36e1da02004ae431c240cd8b485b3adbed8e1a10.json",
+      "asset": "spaces/AFIC01.json",
+      "size": 11240,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "b9ba74f3b7d337fb8661b19f0483fc1c20420cc00c3ae29be056ed0fce9416d7.spaces-v1-213dad9c7eca3369c5cd65b9e4f7e5a633e4e57ba3ff326d917cd00218cfcc65.json",
+      "asset": "spaces/ALI02.json",
+      "size": 11611,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "84810bfea2375dab1b1c8417b8eed248488f55b002f091f4d4ef37dffca3b307.spaces-v1-11e872deaaa1fb9f91b744c37a5c85100ec648d1fc4294d50c49790168e1fd00.json",
+      "asset": "spaces/AP.json",
+      "size": 9839,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "886ca71ced9c4e2d234a6c143d60b871e97de0fcdf88801eb247e30f186ef2a1.spaces-v1-e03ac77265cf3ee5bda8644be3a62019df1b5af9c5d1f6f51589214a8f8c65c2.json",
+      "asset": "spaces/AFG.json",
+      "size": 10657,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "74e5c62412041b736e5755514318af5e2d8bdab8f84d38ba86af40b3f7f6c291.spaces-v1-056d46e0f318e98ea1f4131e7781c6b254c8bc28988fc0e300147104768bb93a.json",
+      "asset": "spaces/ALP02.json",
+      "size": 9544,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "c89fa76ce653deb45c9f2c1c3ddc9561b50ef2d2426f4fae792c2e0151609029.spaces-v1-3f051b080b5d956005a28b938d964ec9c24392b9afe5672545abf77397d65d31.json",
+      "asset": "spaces/ALR01.json",
+      "size": 9837,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "e96b4d4bd5f0fc117d4c12daa5b641e16d4d0f4a3a6a829157977f1c8f3e926d.spaces-v1-731ffc2f43f9521da997dd0e93918a388b9e7ed38f0ca00538e2b03c7db7714e.json",
+      "asset": "spaces/ALR02.json",
+      "size": 9694,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "c1f34c2baec4427f48b756dceed688f38ef7c8fb0d3950e79bb88ff96ce9b306.spaces-v1-00fe133e06bf2ed499e4e712a931e3b1c2a8f5195a06a556d1d8184d23a2c24c.json",
+      "asset": "spaces/AFCC01.json",
+      "size": 12722,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "2150c0ccde3cc445ba742a365fe0f5b71c8d1e245a73d26285e9366da8e2db18.spaces-v1-5f66c22b09b9e91dbc1529612720b6e195e8c33e6f2ca53dab1db64b0314b0b6.json",
+      "asset": "spaces/AFCC02.json",
+      "size": 13070,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "7d0e869a646a7d6d83b8fc390ef62c394ebe01763e84982740b7f095bebd57c8.spaces-v1-1fb1ab7def9f26399e7c4c09e3e55871d8382d65e45cf376a7e628e2ef0f674e.json",
+      "asset": "spaces/AFPI.json",
+      "size": 13369,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "b8529442b5034e7a611886d188cae632e4da3fc3b00976129f564ffa5240d2d6.spaces-v1-a9c898bcaf57b24a668dab4b5944db6354ab372333dfe96cf777a12897dda910.json",
+      "asset": "spaces/ALP01.json",
+      "size": 9723,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "3fb6c15ebfcf82ce7338750549845f8f7267c81c051287f7d7927e64026fb563.spaces-v1-7108b1e3536b55c32618ff09ea87a4871650667505a9954032949bed457f6f12.json",
+      "asset": "spaces/ALI01.json",
+      "size": 11218,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "645d58f6953ae0f45c431f97cb68a5ad9253ab114f345e6e4cdabf76c4b5901d.spaces-v1-247ff9032a564d5153399dee4eb027ab344845a99b80512ebce0e9fdea3df565.json",
+      "asset": "spaces/AFIC02.json",
+      "size": 12065,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "7be969fb4361662f00205d5b45211ad348b6684f18468cdc3d3ee0e90a4886a1.spaces-v1-a8823666e5959dc1318820b346cb3c761270734b2c863fe05e0ca5b38e032dd7.json",
+      "asset": "spaces/AFI01.json",
+      "size": 10712,
+      "type": "application/json"
+    },
+    {
+      "projectId": "demo-house",
+      "fileName": "9b31d4edf386cb24248c71da624c02f71e3565d3a3c4e565f921fb851d5b58bc.spaces-v1-ebe3b6400484079dfb2bae4a9ad7f48b12df2c0847edd282fefef054a8f20a68.json",
+      "asset": "spaces/AF.json",
+      "size": 8091,
+      "type": "application/json"
     }
   ]
 }

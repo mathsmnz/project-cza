@@ -10,7 +10,7 @@ import { register, type Context } from '../src/internal/context'
 import type { IfcViewer } from '../src/core/index'
 
 afterEach(() => vi.unstubAllGlobals())
-it.each((['structural', 'model'] as const).flatMap(colors =>
+it.each((['structural', 'model', 'current-view'] as const).flatMap(colors =>
   (['render failure', 'success', 'encoding failure'] as const).map(outcome => ({ colors, outcome })),
 ))(
   'preserves $colors capture policy and a live animation loop after $outcome',
@@ -112,7 +112,7 @@ it.each((['structural', 'model'] as const).flatMap(colors =>
             framing: 'origin-scaled',
             resolution: { mode: 'viewport', scale: 4 },
           }
-        : {}
+        : colors === 'current-view' ? {colors:'model',framing:'current-view'} : {}
     const capture = createCapture(viewer).capture('test.ifc', {
         hiddenElementIds: [8],
         ...policy,
@@ -126,9 +126,10 @@ it.each((['structural', 'model'] as const).flatMap(colors =>
     expect(cloneMaterial.mock.calls.length > 0).toBe(colors === 'structural')
     expect(controls.zoomTo).toHaveBeenCalledWith(initialCamera.zoom, false)
     expect(camera.zoom).toBe(initialCamera.zoom)
-    expect(controls.fitToSphere.mock.calls[0]![0].radius).toBeCloseTo(
-      colors === 'model' ? 0.8 : Math.sqrt(12) * 0.6,
-    )
+    if (colors === 'current-view') expect(controls.fitToSphere).not.toHaveBeenCalled()
+    else expect(controls.fitToSphere.mock.calls[0]![0].radius).toBeCloseTo(
+        colors === 'model' ? 0.8 : Math.sqrt(12) * 0.6,
+      )
     expect(renderer.setViewport).toHaveBeenCalledWith(
       0,
       0,

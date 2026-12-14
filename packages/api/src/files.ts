@@ -1,6 +1,13 @@
 import type { AxiosInstance, AxiosError } from "axios";
 import type { FileResponse } from "./types";
 
+export async function listSpaceArchives(api: AxiosInstance, projectId: string) {
+  const { data } = await api.get<string[]>(
+    `/api/files/v1/${encodeURIComponent(projectId)}/spaces/archives`,
+  );
+  return data;
+}
+
 export const uploadProjectFile = async (
   api: AxiosInstance,
   file: File,
@@ -42,10 +49,12 @@ export const downloadProjectFile = async (
     return response.data;
   } catch (error) {
     const err = error as AxiosError;
-    console.error(
-      `Failed to download file "${filename}" for project ${encodeURIComponent(projectId)}:`,
-      err,
-    );
+    if (err.response?.status !== 404) {
+      console.error(
+        `Failed to download file "${filename}" for project ${encodeURIComponent(projectId)}:`,
+        err,
+      );
+    }
     throw err;
   }
 };

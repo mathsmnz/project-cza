@@ -1,5 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import { section, type Part, type Point } from '../src/spaces/section'
+import { wallSections } from '../src/spaces/planar'
+
+it('uses a complete shared wall face but never spans an unsupported gap', () => {
+  const chain = (id: number, points: [number, number][]) =>
+    points.slice(1).map((b, i) => ({ id, a: points[i], b }))
+  const open = chain(364, [
+    [0, 2],
+    [0, 0],
+    [0.12, 0],
+    [0.12, 2],
+  ])
+  const join = (x: number) =>
+    chain(329, [
+      [-1, 2],
+      [0.05, 2],
+      [x, 2],
+      [x, 2.12],
+      [-1, 2.12],
+      [-1, 2],
+    ])
+  const closed = wallSections([...open, ...join(0.12)], 1e-6, 0)
+  expect(closed.gaps).toHaveLength(0)
+  expect(closed.contours.find((c) => c.id === 364)?.rings).toHaveLength(1)
+  expect(wallSections([...open, ...join(0.11)], 1e-6, 0).gaps).toHaveLength(2)
+  expect(wallSections(open, 1e-6, 0).gaps).toHaveLength(2)
+})
 
 function cut(points: Point[], epsilon?: number) {
   const part: Part = {

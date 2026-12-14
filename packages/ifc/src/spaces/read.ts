@@ -2,6 +2,7 @@ import * as IFC from 'web-ifc'
 import { Matrix4, Vector3 } from 'three'
 import type { Part, Point } from './section'
 import type { Opening } from './planar'
+import type { DeclaredSpace } from './declared'
 
 export interface Level {
   y: number
@@ -22,6 +23,42 @@ export function levelForStorey(
     throw Error('Informe a elevação local do piso')
   return matches[0]
 }
+// Keep command-line validation and the browser worker on the same floor.
+export function selectStorey(
+  { parts, openings, levels, storeys }: ReturnType<typeof readGeometry>,
+  declared: DeclaredSpace[],
+  storeyId: string,
+  floorY?: number,
+) {
+  if (storeys.length && !storeys.some((s) => String(s.id) === storeyId))
+    throw Error('Pavimento ausente no IFC')
+  const ids = new Set(
+    declared.filter((s) => String(s.storey) === storeyId).map((s) => s.id),
+  )
+  let bottom = Infinity
+  for (const p of parts)
+    if (ids.has(p.id))
+      for (const [, y] of p.points) bottom = Math.min(bottom, y)
+  const y = floorY ?? (Number.isFinite(bottom) ? bottom : undefined)
+  const level =
+    y === undefined
+      ? ids.size &&
+        !levels.some((l) => l.doorStoreys?.length) &&
+        storeys.length > 1
+        ? undefined
+        : levelForStorey(levels, storeyId, storeys.length > 1)
+      : levels.find((l) => Math.abs(l.y - y) < 0.001)
+  if (!level && floorY !== undefined && levels.length)
+    throw Error('Piso sem laje correspondente')
+  return {
+    storeyId,
+    declared,
+    parts: level ? parts : parts.filter((p) => ids.has(p.id)),
+    openings: level ? openings : [],
+    level: level ?? { y: y ?? 0, slabs: [], doors: [] },
+  }
+}
+
 const categories = {
   wall: [IFC.IFCWALL, IFC.IFCWALLSTANDARDCASE],
   column: [IFC.IFCCOLUMN],
@@ -42,17 +79,30 @@ export function readGeometry(
     return Array.from({ length: list.size() }, (_, i) => list.get(i))
   }
   const line = (id: number) => api.GetLine(model, id)
-  const unit = ids(IFC.IFCSIUNIT)
-    .map(line)
-    .find((u) => u.UnitType.value === 'LENGTHUNIT')
-  if (unit?.Name.value !== 'METRE' || unit.Prefix)
-    throw Error('Este laboratório requer IFC em metros')
+  // Exporters can list several length units. Only the project's assignment
+  // defines storey elevations. web-ifc already places mesh vertices in metres.
+  const project = ids(IFC.IFCPROJECT)[0]
+  const assignment = project && line(project).UnitsInContext?.value
+  const refs: { value: number }[] = assignment ? line(assignment).Units : []
+  const unit = refs
+    .map((u) => line(u.value))
+    .find((u) => u.UnitType?.value === 'LENGTHUNIT')
+  const scale = new Map([
+    ['MILLI', 0.001],
+    ['CENTI', 0.01],
+    ['DECI', 0.1],
+    ['', 1],
+  ]).get(unit?.Prefix?.value ?? '')
+  if (unit?.Name?.value !== 'METRE' || !scale)
+    throw Error(
+      'Unidade de comprimento do projeto IFC ausente ou não suportada',
+    )
   const storeys = ids(IFC.IFCBUILDINGSTOREY)
     .map(line)
     .map((s) => ({
       id: s.expressID,
       name: s.Name?.value,
-      elevation: s.Elevation?.value,
+      elevation: s.Elevation == null ? undefined : s.Elevation.value * scale,
     }))
   const parts: Part[] = []
   const counts: Record<string, number> = {}

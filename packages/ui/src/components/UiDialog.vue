@@ -44,13 +44,20 @@ onBeforeUnmount(() => {
     >
       <header class="cza-dialog-header">
         <h2 :id="titleId" ref="heading" tabindex="-1">{{ title }}</h2>
-        <UiButton
-          variant="quiet"
-          :disabled="busy"
-          aria-label="Fechar diálogo"
-          @click="requestClose"
-          >✕</UiButton
-        >
+        <div class="cza-dialog-header-actions">
+          <slot name="header-actions" />
+          <UiButton
+            variant="quiet"
+            :disabled="busy"
+            aria-label="Fechar diálogo"
+            title="Fechar diálogo"
+            @click="requestClose"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M3.5 3.5l13 13M16.5 3.5l-13 13" />
+            </svg>
+          </UiButton>
+        </div>
       </header>
       <slot />
     </dialog>

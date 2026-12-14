@@ -111,7 +111,7 @@ import SpacePanel from '@cza/ifc/spaces/SpacePanel.vue'
 import { useProjectsStore } from '@/stores/projects.ts'
 import { storeToRefs } from 'pinia'
 import { UiButton, UiFeedback, UiViewerLayout, UiViewerControls } from '@cza/ui'
-import IfcDimensionOverlay from '@/components/IfcDimensionOverlay.vue'
+import IfcDimensionOverlay from '@cza/ifc/dimensions/IfcDimensionOverlay.vue'
 
 const store = useDataStore()
 const selectionId = store.getSelectionId

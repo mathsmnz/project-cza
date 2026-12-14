@@ -2,7 +2,28 @@ import { readFileSync, existsSync, writeFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { extract } from '../scripts/spaces/extract.mjs'
 import { analyzeFloor } from '../src/spaces/analyze'
-import { levelForStorey } from '../src/spaces/read'
+import { levelForStorey, selectStorey } from '../src/spaces/read'
+
+it('uses the assigned millimetres exactly once even with another SI unit listed first', async () => {
+  const file = readFileSync(
+    new URL('./fixtures/declared.ifc', import.meta.url),
+    'utf8',
+  )
+    .replace(
+      '#3=IFCUNITASSIGNMENT((#1,#2))',
+      '#21=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);\n#3=IFCUNITASSIGNMENT((#21,#2))',
+    )
+    .replace('.ELEMENT.,0.', '.ELEMENT.,4000.')
+    .replace('4.,3.', '4000.,3000.')
+    .replace('#11,2.5', '#11,2500.')
+  const geometry = await extract(Buffer.from(file))
+  expect(geometry.storeys[0].elevation).toBe(4)
+  const result = analyzeFloor({
+    model: 'mm',
+    ...selectStorey(geometry, geometry.declared, '9'),
+  })
+  expect(result.regions.map((r) => r.area.m2)).toEqual([12, 4.5])
+})
 
 const haus = new URL('../../../../Sistema-CZA/Haus.ifc', import.meta.url)
 it('keeps an IFC4 declaration without geometry alongside a measured space', async () => {
@@ -37,6 +58,12 @@ it('separates the cut reference from the occupied floor on 8cbe831d', async () =
   const geometry = await extract(readFileSync(new URL(file, base)))
   expect(geometry.storeys.map((s) => s.id)).toEqual([36, 40])
   expect(levelForStorey(geometry.levels, '36', true)).toBeUndefined()
+  expect(
+    analyzeFloor({ model: file, ...selectStorey(geometry, [], '36') }).regions,
+  ).toHaveLength(0)
+  expect(
+    analyzeFloor({ model: file, ...selectStorey(geometry, [], '40') }).regions,
+  ).toHaveLength(5)
   const level = levelForStorey(geometry.levels, '40', true)
   expect(level.doors).toHaveLength(7)
   expect(

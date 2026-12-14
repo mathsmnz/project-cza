@@ -4,6 +4,11 @@ import type { SpaceRegion } from './contract'
 
 export type SpaceMode = 'isolate' | 'xray'
 
+// Stop below the ceiling. Without a reliable height use a visual reference only.
+export function roomCutHeight(room: SpaceRegion) {
+  return (room.heightM ?? 2.1) - 0.02
+}
+
 /** Rasterize one plan in local XZ, preserving concavities and inner rings.
  * Sampling this per fragment also cuts shared walls and instanced meshes. */
 export function roomMask(room: SpaceRegion) {
@@ -66,8 +71,7 @@ export function showRoomContext(
       shader.uniforms.roomMask = { value: mask!.texture }
       shader.uniforms.roomBounds = { value: mask!.bounds }
       shader.uniforms.roomFloor = { value: room.floorY }
-      // Stop below the ceiling so the room stays visible from above.
-      shader.uniforms.roomHeight = { value: (room.heightM ?? 2.1) - 0.02 }
+      shader.uniforms.roomHeight = { value: roomCutHeight(room) }
       shader.vertexShader =
         'varying vec3 roomPosition;\n' +
         shader.vertexShader.replace(

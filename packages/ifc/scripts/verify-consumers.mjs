@@ -50,6 +50,9 @@ for (const app of ['sistema-cza', 'editor-cza']) {
             features.includes('spaces'),
             `${app} must consume shared IFC spaces`,
           )
+          for (const capability of ['presentation', 'dimensions']) {
+            assert(features.includes(capability), `${app} is missing IFC ${capability}`)
+          }
           assert(
             !modules.some((id) => /\/apps\/[^/]+\/src\/editor\//.test(id)),
             `${app} still bundles a local engine`,

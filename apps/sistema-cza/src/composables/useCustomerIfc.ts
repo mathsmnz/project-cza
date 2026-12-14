@@ -7,7 +7,7 @@ import { createCapture } from '@cza/ifc/capture'
 import { createDimensionControls } from '@cza/ifc/dimensions'
 import { createPresentationControls } from '@cza/ifc/presentation'
 import { useIfcState, useIfcViewer } from '@cza/ifc/vue'
-import { fetchProtectedFileUrl } from '@/api/axios'
+import { downloadProjectFile, fetchProtectedFileUrl } from '@/api/axios'
 
 /** Customer file workflow; all IFC rendering and navigation live in @cza/ifc. */
 export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
@@ -81,7 +81,10 @@ export function useCustomerIfc(container: Ref<HTMLDivElement | null>) {
       const published = await viewer.load(bytes, `${selectionId}.ifc`)
       if (!published || closed || ticket !== generation) return
       inPlan = false
-      spaces.attach(bytes, `${selectionId}.ifc`)
+      spaces.attach(bytes, `${selectionId}.ifc`, {
+        model: `${selectionId}.ifc`,
+        read: (filename) => downloadProjectFile(projectId, filename),
+      })
       originalAsset.value = { url: candidateUrl, name: `${selectionId}.ifc` }
       displayedProjectSelection.value = { projectId, selectionId }
       candidateUrl = undefined // ownership transferred to originalAsset

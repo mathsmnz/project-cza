@@ -39,7 +39,8 @@ files.set(
   '/first.ifc',
   read('7d0e869a646a7d6d83b8fc390ef62c394ebe01763e84982740b7f095bebd57c8'),
 )
-files.set('/base.ifc', read('base'))
+const sample = process.argv.find((arg) => arg.startsWith('--ifc='))?.slice(6)
+files.set('/base.ifc', sample ? readFileSync(sample) : read('base'))
 const batch = process.argv.includes('--batch')
 const names = batch
   ? readdirSync(

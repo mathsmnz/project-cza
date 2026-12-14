@@ -9,6 +9,7 @@
     "./camera": "./src/camera/index.ts",
     "./presentation": "./src/presentation/index.ts",
     "./dimensions": "./src/dimensions/index.ts",
+    "./dimensions/IfcDimensionOverlay.vue": "./src/dimensions/IfcDimensionOverlay.vue",
     "./plans": "./src/plans/index.ts",
     "./spaces": "./src/spaces/index.ts",
     "./spaces/explorer": "./src/spaces/explorer.ts",

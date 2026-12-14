@@ -1,5 +1,6 @@
 import {
   reconstruct,
+  wallSections,
   resolveOpenings,
   regions,
 } from '../../src/spaces/planar.ts'
@@ -42,7 +43,7 @@ export function render(
     })
     .join('')
   const segments = section(walls, level.y + height, epsilon)
-  const topology = reconstruct(segments, epsilon, repair)
+  const topology = wallSections(segments, epsilon, repair)
   const cuts = section(
     parts.filter((p) => p.kind === 'opening'),
     level.y + height,

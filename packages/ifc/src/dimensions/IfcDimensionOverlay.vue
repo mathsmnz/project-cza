@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DimensionOverlay } from '@cza/ifc/dimensions'
+import type { DimensionOverlay } from './index'
 
 defineProps<{ overlay: DimensionOverlay }>()
 const meters = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

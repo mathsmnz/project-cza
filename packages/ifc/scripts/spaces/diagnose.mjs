@@ -2,6 +2,7 @@ import { section } from '../../src/spaces/section.ts'
 import { analyzeFloor } from '../../src/spaces/analyze.ts'
 import { render } from './render.mjs'
 export { analyzeFloor }
+export { archiveKey, nameKey, parseArchive } from '../../src/spaces/archive.ts'
 export { flatVolume } from '../../src/spaces/volume.ts'
 export { surfaces, inside, headroom } from '../../src/spaces/interior.ts'
 

@@ -145,7 +145,9 @@ describe('customer IFC workflow', () => {
     await adapter.loadProject('project', 'selection')
     expect(mocks.protectedUrl).toHaveBeenCalledWith('project', 'selection.ifc')
     expect(mocks.load).toHaveBeenCalledWith(bytes, 'selection.ifc')
-    expect(mocks.attach).toHaveBeenCalledWith(bytes, 'selection.ifc')
+    expect(mocks.attach).toHaveBeenCalledWith(bytes, 'selection.ifc', {
+      model: 'selection.ifc', read: expect.any(Function),
+    })
     expect(adapter.displayedProjectSelection.value).toEqual({ projectId: 'project', selectionId: 'selection' })
     const imported = adapter.loadFromFile()
     const localBytes = new Uint8Array([4, 5]).buffer

@@ -7,6 +7,7 @@ export interface SpaceRegion {
   id: string
   storeyId: string
   name?: string
+  suggestion?: { name: string; source: 'objects' | 'similar'; matches?: number }
   source: 'ifc' | 'inferred' | 'manual'
   floorY: number
   footprints: Footprint[]

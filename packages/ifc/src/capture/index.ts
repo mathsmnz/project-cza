@@ -6,7 +6,7 @@ import { fitModel } from '../internal/fit'
 export interface CaptureScreenshotOptions {
   hiddenElementIds?: number[]
   colors?: 'structural' | 'model'
-  framing?: 'tight-bounds' | 'origin-scaled'
+  framing?: 'tight-bounds' | 'origin-scaled' | 'current-view'
   resolution?:
     | { mode: 'viewport'; scale: number }
     | { mode: 'longest-edge'; pixels: number }
@@ -155,18 +155,20 @@ export function createCapture(viewer: IfcViewer) {
         camera.updateProjectionMatrix()
       }
 
-      await fitModel(
-        ctx,
-        0.2,
-        options.framing === 'origin-scaled' ? 'origin-scaled' : 'bounds',
-      )
+      if (options.framing !== 'current-view') {
+        await fitModel(
+          ctx,
+          0.2,
+          options.framing === 'origin-scaled' ? 'origin-scaled' : 'bounds',
+        )
+      }
 
       // Wait exactly one animation frame to ensure the scene has settled
       await new Promise((resolve) => requestAnimationFrame(resolve))
 
       // Tighten the ortho frustum exactly to the model bounds so every
       // permutation of the same house gets an identical, minimal framing
-      if (isOrtho && options.framing !== 'origin-scaled') {
+      if (isOrtho && options.framing !== 'origin-scaled' && options.framing !== 'current-view') {
         _tightenOrthoFrustum(width / height)
       }
 

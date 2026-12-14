@@ -18,6 +18,7 @@ vi.mock('@/composables/useCustomerIfc', () => ({
     ...actions,
     plans: ref([{ id: 'ground', name: 'Térreo' }]),
     spaces: {
+      metadata: { value: { names: {}, dirty: false, stored: false }, subscribe: () => () => {} },
       close: vi.fn(), mark: vi.fn(), context: vi.fn(),
       available: { value: false, subscribe: () => () => {} },
       state: { value: { status: 'idle', regions: [] }, subscribe: () => () => {} },

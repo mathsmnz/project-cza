@@ -3,6 +3,7 @@ import * as OBCF from '@thatopen/components-front'
 import type { IfcViewer } from '../core/index'
 import { contextOf } from '../internal/context'
 import { signal, type Readable } from '../internal/signal'
+import { prepareClipGeometry } from './clipGeometry'
 export interface Plan {
   id: string
   name: string
@@ -144,11 +145,11 @@ export function createPlanControls(viewer: IfcViewer) {
       edges.styles.list.base.fragments = {}
     }
 
-    // Assign items to the base style
     for (const fragID in modelItems) {
       const foundFrag = fragments.list.get(fragID)
       if (!foundFrag || !('mesh' in foundFrag)) continue
       const { mesh } = foundFrag
+      if (!prepareClipGeometry(mesh.geometry)) continue
       if (edges.styles.list.base) {
         edges.styles.list.base.fragments[fragID] = new Set(modelItems[fragID])
         edges.styles.list.base.meshes.add(mesh)
@@ -181,11 +182,9 @@ export function createPlanControls(viewer: IfcViewer) {
       edges.styles.list.thick.fragments = {}
     }
 
-    const frag = fragments
-
     for (const fragID in thickItems) {
-      const foundFrag = frag.list.get(fragID)
-      if (!foundFrag) continue
+      const foundFrag = fragments.list.get(fragID)
+      if (!foundFrag || !prepareClipGeometry(foundFrag.mesh.geometry)) continue
       const { mesh } = foundFrag
       if (edges.styles.list.thick) {
         edges.styles.list.thick.fragments[fragID] = new Set(thickItems[fragID])
@@ -201,8 +200,8 @@ export function createPlanControls(viewer: IfcViewer) {
     }
 
     for (const fragID in thinItems) {
-      const foundFrag = frag.list.get(fragID)
-      if (!foundFrag) continue
+      const foundFrag = fragments.list.get(fragID)
+      if (!foundFrag || !prepareClipGeometry(foundFrag.mesh.geometry)) continue
       const { mesh } = foundFrag
       if (edges.styles.list.thin) {
         edges.styles.list.thin.fragments[fragID] = new Set(thinItems[fragID])
